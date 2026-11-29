@@ -1,0 +1,12 @@
+# Rohdaten und Datenbank gehören NIE ins öffentliche Repo
+data/
+*.db
+
+# Gebaute Website (wird von GitHub Actions erzeugt)
+site/
+
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+.env

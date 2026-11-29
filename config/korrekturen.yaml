@@ -1,0 +1,19 @@
+# Manuelle Korrekturen. Überschreiben bei jedem Lauf die automatische Entscheidung.
+# Jede Korrektur landet zusätzlich im Fehlerprotokoll (Testfall).
+#
+# Felder:
+#   story:   Story-ID (steht im Admin-Modus an jeder Karte)
+#   falsch:  symbol | status | spieler | nicht_relevant | duplikat | loeschen
+#   richtig: neuer Wert (bei symbol: ↑ ↓ → ?, bei status: z. B. lauftraining,
+#            bei spieler: Spieler-ID). Bei nicht_relevant/loeschen leer lassen.
+#   grund:   kurze Begründung (hilft später beim Lernen)
+#   datum:   JJJJ-MM-TT
+#
+# Beispiel:
+# - story: fcb-laimer-verfuegbarkeit-20261129
+#   falsch: symbol
+#   richtig: "↓"
+#   grund: "Verneinung übersehen: 'nicht im Mannschaftstraining'"
+#   datum: 2026-11-29
+
+korrekturen: []

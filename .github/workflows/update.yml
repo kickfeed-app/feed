@@ -1,0 +1,68 @@
+name: Feed aktualisieren
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"        # alle 30 Minuten (GitHub startet geplante Läufe manchmal etwas später)
+  workflow_dispatch:               # manuell starten: Actions -> "Feed aktualisieren" -> Run workflow
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      KICKFEED_CONTACT: ${{ vars.KICKFEED_CONTACT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      # Version 0.1: Datenbank im Actions-Cache. Ab Version 0.2 dauerhaft im privaten Daten-Repo.
+      - name: Datenbank wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: data/kickfeed.db
+          key: kickfeed-db-${{ github.run_id }}
+          restore-keys: kickfeed-db-
+
+      - name: Einsammeln, auswerten, Website bauen
+        run: python -m kickfeed run
+
+      - name: Datenbank sichern
+        if: always() && hashFiles('data/kickfeed.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/kickfeed.db
+          key: kickfeed-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Veröffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v4

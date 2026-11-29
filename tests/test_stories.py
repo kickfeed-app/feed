@@ -1,0 +1,89 @@
+"""Neu / Update / Duplikat / aufgewärmt und die Symbole der Statusleiter."""
+
+from kickfeed import stories
+from kickfeed.extract import analyze
+from kickfeed.fetchers import RawItem
+from kickfeed.pipeline import store_items
+
+from .conftest import NOW, hours_ago
+
+
+def feed(conn, index, rules, title, h, source="sport1", hint=None):
+    n = conn.execute("SELECT COUNT(*) FROM raw_items").fetchone()[0]
+    url = f"https://example.org/{n}"
+    store_items(conn, [RawItem(source, url, url, title, "", hours_ago(h), hint)], NOW, 30)
+    item = conn.execute("SELECT * FROM raw_items WHERE external_id = ?", (url,)).fetchone()
+    a = analyze(title, "", index, rules, hint)
+    assert a.decision == "relevant", a.reason
+    f = a.findings[0]
+    return stories.apply(conn, item, f, rules, index.players[f.player_id].name if f.player_id else "trainer", NOW)
+
+
+def story(conn, player_id):
+    return conn.execute("SELECT * FROM stories WHERE player_id = ? ORDER BY updated_at DESC", (player_id,)).fetchone()
+
+
+def test_injury_then_progress_is_update_with_up_arrows(conn, index, rules):
+    assert feed(conn, index, rules, "Lukas Brandt: Muskelfaserriss", 100) == "neu"
+    assert story(conn, "svw-lukas-brandt")["symbol"] == "↓"
+    assert feed(conn, index, rules, "Lukas Brandt im Lauftraining", 50) == "update"
+    assert story(conn, "svw-lukas-brandt")["symbol"] == "↑"
+    assert feed(conn, index, rules, "Lukas Brandt zurück im Mannschaftstraining", 10) == "update"
+    s = story(conn, "svw-lukas-brandt")
+    assert s["symbol"] == "↑" and s["ladder_status"] == "mannschaftstraining" and not s["closed"]
+    events = conn.execute("SELECT COUNT(*) FROM story_events WHERE story_id = ?", (s["id"],)).fetchone()[0]
+    assert events == 3
+
+
+def test_duplicate_does_not_bump(conn, index, rules):
+    feed(conn, index, rules, "Tom Keller muss operiert werden", 10)
+    before = story(conn, "fcb-tom-keller")["updated_at"]
+    assert feed(conn, index, rules, "Keller fällt nach OP wochenlang aus", 5) == "duplikat"
+    s = story(conn, "fcb-tom-keller")
+    assert s["updated_at"] == before
+    n = conn.execute("SELECT COUNT(*) FROM story_sources WHERE story_id = ?", (s["id"],)).fetchone()[0]
+    assert n == 2
+
+
+def test_negated_progress_is_down(conn, index, rules):
+    feed(conn, index, rules, "Jonas Weber nicht im Mannschaftstraining", 5)
+    s = story(conn, "bvb-jonas-weber")
+    assert s["symbol"] == "↓" and s["ladder_status"] is None
+
+
+def test_speculation_does_not_move_ladder(conn, index, rules):
+    feed(conn, index, rules, "Lukas Brandt fällt aus", 50)
+    assert feed(conn, index, rules, "Könnte Lukas Brandt am Samstag wieder im Kader stehen?", 10) == "update"
+    s = story(conn, "svw-lukas-brandt")
+    assert s["symbol"] == "?" and s["ladder_status"] == "ausfall" and not s["closed"]
+
+
+def test_kader_closes_story_and_new_injury_creates_new_story(conn, index, rules):
+    feed(conn, index, rules, "Lukas Brandt fällt aus", 200)
+    feed(conn, index, rules, "Lukas Brandt zurück im Kader", 100)
+    closed = story(conn, "svw-lukas-brandt")
+    assert closed["closed"] == 1
+    assert feed(conn, index, rules, "Lukas Brandt wieder verletzt", 5) == "neu"
+    assert conn.execute("SELECT COUNT(*) FROM stories WHERE player_id = 'svw-lukas-brandt'").fetchone()[0] == 2
+    assert story(conn, "svw-lukas-brandt")["symbol"] == "↓"
+
+
+def test_old_news_is_ignored(conn, index, rules):
+    feed(conn, index, rules, "Lukas Brandt fällt aus", 100)
+    feed(conn, index, rules, "Lukas Brandt zurück im Mannschaftstraining", 10)
+    # Spät eingetroffene, ältere Meldung darf den Stand nicht zurücksetzen
+    assert feed(conn, index, rules, "Lukas Brandt im Lauftraining", 50) == "aufgewaermt"
+    assert story(conn, "svw-lukas-brandt")["ladder_status"] == "mannschaftstraining"
+
+
+def test_archive(conn, index, rules):
+    feed(conn, index, rules, "Tom Keller fällt aus", 24 * 20)
+    assert stories.archive_old(conn, rules, NOW) == 1
+
+
+def test_compute_symbol_same_level_is_none(rules):
+    from kickfeed.extract import Finding
+    f = Finding("lauftraining", "verfuegbarkeit", "x", "svw")
+    assert stories.compute_symbol(f, "lauftraining", rules) is None
+    assert stories.compute_symbol(f, "mannschaftstraining", rules) == "↓"
+    assert stories.compute_symbol(f, "ausfall", rules) == "↑"

@@ -1,0 +1,70 @@
+# Quellenliste mit Status (geprüft am 28./29.11.2026, siehe Konzept im Projekt).
+# status: erlaubt | nur_abgleich | gesperrt
+# Der Code nutzt eine Quelle nur so, wie ihr Status es erlaubt.
+# Notschalter: status auf "gesperrt" setzen -> alle Inhalte der Quelle verschwinden beim nächsten Lauf.
+
+sources:
+  - id: sport1
+    name: Sport1
+    type: news_sitemap
+    url: "https://www.sport1.de/sitemap/news/current"
+    url_filter: "/fussball/bundesliga/"
+    status: erlaubt
+    notes: "robots.txt, Impressum und Nutzungsbedingungen ohne TDM-Vorbehalt. Nur Überschrift + Link werden ausgewertet, nie angezeigt."
+
+  - id: bsky_werder
+    name: Werder Bremen (Bluesky)
+    type: bluesky
+    handle: "werder.de"
+    club: svw
+    status: erlaubt
+    notes: "Offizieller, verifizierter Vereinsaccount. Offene Bluesky-API."
+
+  - id: bsky_freiburg
+    name: SC Freiburg (Bluesky)
+    type: bluesky
+    handle: "scfreiburg.com"
+    club: scf
+    status: erlaubt
+    notes: "Offizieller, verifizierter Vereinsaccount."
+
+  - id: bsky_mainz
+    name: Mainz 05 (Bluesky)
+    type: bluesky
+    handle: "mainz05.de"
+    club: m05
+    status: erlaubt
+    notes: "Offizieller, verifizierter Vereinsaccount."
+
+  - id: openligadb
+    name: OpenLigaDB
+    type: openligadb
+    league: bl1
+    season: 2026
+    status: erlaubt
+    notes: "Spielplan für 'Nächstes Spiel'. Kostenlos, ohne Anmeldung."
+
+  # --- Nur Abgleich (ab Version 0.2 eingebaut) / nur Suchlinks ---
+  # Suchlinks gehen über eine Websuche mit site:-Filter, damit das System selbst nie auf diese Seiten zugreift.
+  - id: kicker
+    name: kicker
+    type: suchlink
+    search_url: "https://www.google.com/search?q=site%3Akicker.de+{query}"
+    status: nur_abgleich
+  - id: sky
+    name: Sky Sport
+    type: suchlink
+    search_url: "https://www.google.com/search?q=site%3Asport.sky.de+{query}"
+    status: nur_abgleich
+  - id: ligainsider
+    name: Ligainsider
+    type: suchlink
+    search_url: "https://www.google.com/search?q=site%3Aligainsider.de+{query}"
+    status: gesperrt
+    notes: "Nur als Suchlink für den Nutzer, das System greift nie zu."
+  - id: bulinews
+    name: bulinews
+    type: suchlink
+    search_url: "https://www.google.com/search?q=site%3Abulinews.com+{query}"
+    status: nur_abgleich
+    notes: "Nutzungsbedingungen: 'not allowed to download or modify' ohne Zustimmung -> nicht automatisch auswerten."

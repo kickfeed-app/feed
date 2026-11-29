@@ -1,0 +1,118 @@
+# Die 18 Vereine der Bundesliga-Saison 2026/27.
+# id: interne Kennung · name: Anzeigename · aliases: Schreibweisen in Meldungen
+# color: Akzentfarbe der Story-Karte (statt Logo) · openligadb: Teamname bei OpenLigaDB
+# wikipedia_en: Artikel mit "Current squad" (für die Spielerliste)
+# bluesky: offizieller Account (nur wenn geprüft)
+
+clubs:
+  - id: fcb
+    name: FC Bayern
+    aliases: ["FC Bayern", "Bayern München", "FC Bayern München", "Bayern", "FCB"]
+    color: "#DC052D"
+    openligadb: "FC Bayern München"
+    wikipedia_en: "FC Bayern Munich"
+  - id: bvb
+    name: Borussia Dortmund
+    aliases: ["Borussia Dortmund", "BVB", "Dortmund"]
+    color: "#FDE100"
+    openligadb: "Borussia Dortmund"
+    wikipedia_en: "Borussia Dortmund"
+  - id: sge
+    name: Eintracht Frankfurt
+    aliases: ["Eintracht Frankfurt", "Eintracht", "SGE", "Frankfurt"]
+    color: "#E1000F"
+    openligadb: "Eintracht Frankfurt"
+    wikipedia_en: "Eintracht Frankfurt"
+  - id: svw
+    name: Werder Bremen
+    aliases: ["Werder Bremen", "SV Werder", "Werder", "Bremen", "SVW"]
+    color: "#1D9053"
+    openligadb: "Werder Bremen"
+    wikipedia_en: "SV Werder Bremen"
+    bluesky: "werder.de"
+  - id: scf
+    name: SC Freiburg
+    aliases: ["SC Freiburg", "Freiburg", "SCF"]
+    color: "#E30613"
+    openligadb: "SC Freiburg"
+    wikipedia_en: "SC Freiburg"
+    bluesky: "scfreiburg.com"
+  - id: m05
+    name: Mainz 05
+    aliases: ["Mainz 05", "FSV Mainz", "1. FSV Mainz 05", "Mainz", "Nullfünfer"]
+    color: "#C3141E"
+    openligadb: "1. FSV Mainz 05"
+    wikipedia_en: "1. FSV Mainz 05"
+    bluesky: "mainz05.de"
+  - id: fcu
+    name: Union Berlin
+    aliases: ["Union Berlin", "1. FC Union", "Union", "Eisern Union"]
+    color: "#EB1923"
+    openligadb: "1. FC Union Berlin"
+    wikipedia_en: "1. FC Union Berlin"
+  - id: koe
+    name: 1. FC Köln
+    aliases: ["1. FC Köln", "FC Köln", "Köln", "Effzeh"]
+    color: "#ED1C24"
+    openligadb: "1. FC Köln"
+    wikipedia_en: "1. FC Köln"
+  - id: hsv
+    name: Hamburger SV
+    aliases: ["Hamburger SV", "HSV", "Hamburg"]
+    color: "#0A3F86"
+    openligadb: "Hamburger SV"
+    wikipedia_en: "Hamburger SV"
+  - id: tsg
+    name: TSG Hoffenheim
+    aliases: ["TSG Hoffenheim", "Hoffenheim", "TSG"]
+    color: "#1961B5"
+    openligadb: "TSG Hoffenheim"
+    wikipedia_en: "TSG Hoffenheim"
+  - id: rbl
+    name: RB Leipzig
+    aliases: ["RB Leipzig", "Leipzig", "RBL"]
+    color: "#DD0741"
+    openligadb: "RB Leipzig"
+    wikipedia_en: "RB Leipzig"
+  - id: b04
+    name: Bayer Leverkusen
+    aliases: ["Bayer Leverkusen", "Bayer 04", "Leverkusen", "Werkself", "Bayer"]
+    color: "#E32221"
+    openligadb: "Bayer 04 Leverkusen"
+    wikipedia_en: "Bayer 04 Leverkusen"
+  - id: bmg
+    name: Borussia Mönchengladbach
+    aliases: ["Borussia Mönchengladbach", "Mönchengladbach", "Gladbach", "Fohlen", "BMG"]
+    color: "#00A650"
+    openligadb: "Borussia Mönchengladbach"
+    wikipedia_en: "Borussia Mönchengladbach"
+  - id: fca
+    name: FC Augsburg
+    aliases: ["FC Augsburg", "Augsburg", "FCA"]
+    color: "#BA3733"
+    openligadb: "FC Augsburg"
+    wikipedia_en: "FC Augsburg"
+  - id: vfb
+    name: VfB Stuttgart
+    aliases: ["VfB Stuttgart", "Stuttgart", "VfB"]
+    color: "#E32219"
+    openligadb: "VfB Stuttgart"
+    wikipedia_en: "VfB Stuttgart"
+  - id: s04
+    name: Schalke 04
+    aliases: ["FC Schalke 04", "Schalke 04", "Schalke", "S04", "Königsblau"]
+    color: "#004D9D"
+    openligadb: "FC Schalke 04"
+    wikipedia_en: "FC Schalke 04"
+  - id: scp
+    name: SC Paderborn
+    aliases: ["SC Paderborn 07", "SC Paderborn", "Paderborn", "SCP"]
+    color: "#005CA9"
+    openligadb: "SC Paderborn 07"
+    wikipedia_en: "SC Paderborn 07"
+  - id: sve
+    name: SV Elversberg
+    aliases: ["SV Elversberg", "SV 07 Elversberg", "Elversberg", "SVE"]
+    color: "#3A3A3A"
+    openligadb: "SV 07 Elversberg"
+    wikipedia_en: "SV Elversberg"

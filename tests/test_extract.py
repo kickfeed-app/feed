@@ -1,0 +1,96 @@
+"""Erkennung von Status, Verneinungen, Vermutungen und Spielern."""
+
+from kickfeed.extract import analyze
+
+
+def one(title, index, rules, hint=None):
+    a = analyze(title, "", index, rules, hint)
+    assert a.decision == "relevant", a.reason
+    assert len(a.findings) == 1, a.findings
+    return a.findings[0]
+
+
+def test_injury(index, rules):
+    f = one("FC Bayern: Tom Keller muss operiert werden", index, rules)
+    assert f.status == "ausfall" and f.player_id == "fcb-tom-keller" and not f.negated and not f.speculative
+
+
+def test_training_progress(index, rules):
+    assert one("Werder: Lukas Brandt zurück im Mannschaftstraining", index, rules).status == "mannschaftstraining"
+    assert one("Lukas Brandt erstmals wieder im Lauftraining", index, rules).status == "lauftraining"
+
+
+def test_negation_flips(index, rules):
+    f = one("BVB: Jonas Weber weiterhin nicht im Mannschaftstraining", index, rules)
+    assert f.status == "mannschaftstraining" and f.negated
+
+
+def test_speculation_word(index, rules):
+    f = one("Bayern: Tom Keller könnte ausfallen", index, rules)
+    assert f.speculative
+
+
+def test_question_headline_is_speculation(index, rules):
+    assert one("Fällt Tom Keller aus?", index, rules).speculative
+
+
+def test_lookback_injury_word_ignored(index, rules):
+    # "nach Kreuzbandriss" beschreibt die Vergangenheit -> Fortschritt zählt, kein Widerspruch
+    f = one("Nach Kreuzbandriss: Lukas Brandt zurück im Mannschaftstraining", index, rules)
+    assert f.status == "mannschaftstraining" and not f.speculative
+
+
+def test_conflict_gives_question_mark(index, rules):
+    f = one("Comeback verschoben: Lukas Brandt fällt weiter aus", index, rules)
+    assert f.speculative       # Fortschritt und Ausfall gleichzeitig -> im Zweifel "?"
+
+
+def test_ban_beats_injury_words(index, rules):
+    assert one("Gelbsperre: Bayern muss auf Tom Keller verzichten", index, rules).status == "sperre"
+
+
+def test_irrelevant(index, rules):
+    a = analyze("Stadionumbau: Schalke plant neue Tribüne", "", index, rules)
+    assert a.decision == "irrelevant"
+
+
+def test_ambiguous_surname_not_guessed(index, rules):
+    a = analyze("Schulz fällt aus", "", index, rules)
+    assert a.decision == "unklar" and "schulz" in a.reason
+
+
+def test_ambiguous_surname_resolved_by_club(index, rules):
+    f = one("Schalke: Schulz fällt aus", index, rules)
+    assert f.player_id == "s04-tim-schulz"
+
+
+def test_common_word_surname_needs_full_name(index, rules):
+    # "Neuer" ist auch ein normales Wort -> "Neuer Trainer" darf nicht Manuel Neuer treffen
+    a = analyze("Neuer Trainer in Mainz: Mainz 05 trennt sich von Trainer", "", index, rules)
+    assert all(f.player_id is None for f in a.findings)
+    assert one("Manuel Neuer fällt aus", index, rules).player_id == "fcb-manuel-neuer"
+
+
+def test_particle_surname(index, rules):
+    assert one("Bayern bangt: de Ligt verletzt", index, rules).player_id == "fcb-matthijs-de-ligt"
+
+
+def test_lowercase_surname_not_matched(index, rules):
+    a = analyze("keller-Party nach dem Sieg, Spieler verletzt", "", index, rules)
+    assert a.decision != "relevant"
+
+
+def test_coach_change_is_club_level(index, rules):
+    a = analyze("Mainz 05 trennt sich von Trainer", "", index, rules)
+    assert a.decision == "relevant"
+    f = a.findings[0]
+    assert f.player_id is None and f.club_id == "m05" and f.category == "trainer"
+
+
+def test_bluesky_club_hint(index, rules):
+    f = one("Gute Nachrichten: Brandt ist zurück im Kader!", index, rules, hint="svw")
+    assert f.status == "kader" and f.player_id == "svw-lukas-brandt"
+
+
+def test_genitive_s(index, rules):
+    assert one("Kellers Rückkehr in den Kader", index, rules).player_id == "fcb-tom-keller"

@@ -1,0 +1,201 @@
+"""Ein Lauf: Spielerliste prüfen -> einsammeln -> auswerten -> Storys -> Website bauen."""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from . import config, corrections, db, site, stories
+from .extract import analyze
+from .fetchers import RawItem, bluesky, openligadb, sport1, wikipedia
+from .players import Index, Player, make_player
+from .timeutil import iso, now_utc, parse_iso
+
+log = logging.getLogger("kickfeed")
+
+FETCHERS = {"news_sitemap": sport1.fetch, "bluesky": bluesky.fetch}
+SQUAD_MAX_AGE = timedelta(days=7)
+
+
+# ---------------------------------------------------------------------------
+# Spielerliste
+# ---------------------------------------------------------------------------
+def refresh_players(conn, clubs, now: datetime, force: bool = False) -> None:
+    last = db.get_meta(conn, "squads_updated")
+    if not force and last and now - parse_iso(last) < SQUAD_MAX_AGE:
+        return
+    ok = 0
+    for c in clubs:
+        if not c.wikipedia_en:
+            continue
+        try:
+            names = wikipedia.fetch_squad(c.wikipedia_en)
+        except Exception as exc:                       # eine fehlende Mannschaft stoppt den Lauf nicht
+            log.warning("Kader %s nicht geladen: %s", c.name, exc)
+            continue
+        if not names:
+            log.warning("Kader %s: keine Spieler gefunden", c.name)
+            continue
+        conn.execute("DELETE FROM players WHERE club_id = ? AND source = 'wikipedia'", (c.id,))
+        for n in names:
+            p = make_player(n, c.id)
+            conn.execute(
+                "INSERT OR REPLACE INTO players(id, name, club_id, aliases, source, updated_at) VALUES(?,?,?,?,?,?)",
+                (p.id, p.name, p.club_id, json.dumps(p.aliases, ensure_ascii=False), "wikipedia", iso(now)),
+            )
+        ok += 1
+        log.info("Kader %s: %d Spieler", c.name, len(names))
+    if ok:
+        db.set_meta(conn, "squads_updated", iso(now))
+
+
+def load_players(conn) -> list[Player]:
+    players = {
+        r["id"]: Player(r["id"], r["name"], r["club_id"], json.loads(r["aliases"]))
+        for r in conn.execute("SELECT * FROM players").fetchall()
+    }
+    for m in config.load_manual_players():          # manuelle Einträge haben Vorrang
+        p = make_player(m["name"], m["club"], m.get("aliases") or [])
+        if p.id in players:
+            for a in p.aliases:
+                if a not in players[p.id].aliases:
+                    players[p.id].aliases.append(a)
+        else:
+            players[p.id] = p
+    return list(players.values())
+
+
+# ---------------------------------------------------------------------------
+# Einsammeln
+# ---------------------------------------------------------------------------
+def _health(conn, source_id: str, now: datetime, ok: bool, items: int = 0, new: int = 0, error: str = "") -> None:
+    conn.execute(
+        """INSERT INTO source_health(source_id, last_attempt, last_success, last_items, last_new_items, last_error)
+           VALUES(?, ?, ?, ?, ?, ?)
+           ON CONFLICT(source_id) DO UPDATE SET
+             last_attempt = excluded.last_attempt,
+             last_success = COALESCE(excluded.last_success, source_health.last_success),
+             last_items = excluded.last_items,
+             last_new_items = excluded.last_new_items,
+             last_error = excluded.last_error""",
+        (source_id, iso(now), iso(now) if ok else None, items, new, error[:200]),
+    )
+
+
+def store_items(conn, items: list[RawItem], now: datetime, max_age_days: float) -> int:
+    cutoff = now - timedelta(days=max_age_days)
+    new = 0
+    for it in items:
+        if parse_iso(it.published_at) < cutoff:
+            continue
+        cur = conn.execute(
+            """INSERT OR IGNORE INTO raw_items(source_id, external_id, url, title, body, published_at, fetched_at, club_hint)
+               VALUES(?,?,?,?,?,?,?,?)""",
+            (it.source_id, it.external_id, it.url, it.title, it.body, it.published_at, iso(now), it.club_hint),
+        )
+        new += cur.rowcount
+    return new
+
+
+def collect_sources(conn, sources, rules, now: datetime) -> None:
+    max_age = float(rules.thresholds.get("max_item_age_days", 7))
+    for s in sources:
+        if not s.allowed or s.type not in FETCHERS:
+            continue
+        try:
+            items = FETCHERS[s.type](s)
+            new = store_items(conn, items, now, max_age)
+            _health(conn, s.id, now, True, len(items), new)
+            log.info("%s: %d Meldungen, %d neu", s.name, len(items), new)
+        except Exception as exc:
+            _health(conn, s.id, now, False, error=f"{type(exc).__name__}: {exc}")
+            log.warning("%s fehlgeschlagen: %s", s.name, exc)
+
+
+def store_fixtures(conn, fixtures, clubs) -> None:
+    for f in fixtures:
+        conn.execute(
+            """INSERT OR REPLACE INTO fixtures(id, competition, kickoff_utc, home_club, away_club, home_name, away_name, finished)
+               VALUES(?,?,?,?,?,?,?,?)""",
+            (f.id, f.competition, f.kickoff_utc, openligadb.match_club(f.home_name, clubs),
+             openligadb.match_club(f.away_name, clubs), f.home_name, f.away_name, int(f.finished)),
+        )
+
+
+def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
+    for s in sources:
+        if s.type != "openligadb" or not s.allowed:
+            continue
+        try:
+            fixtures = openligadb.fetch(s)
+            store_fixtures(conn, fixtures, clubs)
+            _health(conn, s.id, now, True, len(fixtures), 0)
+        except Exception as exc:
+            _health(conn, s.id, now, False, error=f"{type(exc).__name__}: {exc}")
+            log.warning("OpenLigaDB fehlgeschlagen: %s", exc)
+
+
+# ---------------------------------------------------------------------------
+# Auswerten
+# ---------------------------------------------------------------------------
+def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]:
+    allowed = {s.id for s in sources if s.allowed}
+    counts: dict[str, int] = {}
+    rows = conn.execute("SELECT * FROM raw_items WHERE processed = 0 ORDER BY published_at, id").fetchall()
+    for item in rows:
+        if item["source_id"] not in allowed:
+            stories.log_skip(conn, item, "gesperrte_quelle", "Quelle ist nicht freigegeben", now)
+            decision_list = ["gesperrte_quelle"]
+        else:
+            a = analyze(item["title"], item["body"], index, rules, item["club_hint"])
+            if a.decision != "relevant":
+                stories.log_skip(conn, item, a.decision, a.reason, now)
+                decision_list = [a.decision]
+            else:
+                decision_list = []
+                for f in a.findings:
+                    who = index.players[f.player_id].name if f.player_id else "trainer"
+                    decision_list.append(stories.apply(conn, item, f, rules, who, now))
+        conn.execute("UPDATE raw_items SET processed = 1 WHERE id = ?", (item["id"],))
+        for d in decision_list:
+            counts[d] = counts.get(d, 0) + 1
+    return counts
+
+
+# ---------------------------------------------------------------------------
+# Gesamtlauf
+# ---------------------------------------------------------------------------
+def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None = None,
+        demo: bool = False) -> dict:
+    now = now or now_utc()
+    clubs = config.load_clubs()
+    sources = config.load_sources()
+    rules = config.load_rules()
+    conn = db.connect(db_path)
+    try:
+        if fetch:
+            refresh_players(conn, clubs, now)
+        players = load_players(conn)
+        index = Index(clubs, players)
+
+        if fetch:
+            collect_sources(conn, sources, rules, now)
+            collect_fixtures(conn, sources, clubs, now)
+
+        counts = process(conn, index, rules, sources, now)
+        archived = stories.archive_old(conn, rules, now)
+        ov = corrections.load(conn, config.load_corrections(), now)
+        for p in ov.problems:
+            log.warning(p)
+        names = {p.id: p.name for p in players}
+        page = site.build(conn, clubs, sources, rules, ov, names, now, out_dir, demo=demo)
+        db.set_meta(conn, "last_run", iso(now))
+        conn.commit()
+        summary = {"entscheidungen": counts, "archiviert": archived, "spieler": len(players),
+                   "korrektur_probleme": ov.problems, "seite": str(page)}
+        log.info("Fertig: %s", summary)
+        return summary
+    finally:
+        conn.close()

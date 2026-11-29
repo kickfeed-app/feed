@@ -1,0 +1,10 @@
+# Manuelle Ergänzungen zur automatisch geladenen Spielerliste.
+# Hier landen Spitznamen, abweichende Schreibweisen und Spieler, die in der
+# automatischen Liste fehlen. Diese Einträge haben Vorrang.
+#
+# Beispiel:
+# - name: "Jamal Musiala"
+#   club: fcb
+#   aliases: ["Musiala", "Bambi"]
+
+players: []

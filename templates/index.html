@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Kickfeed · Bundesliga-News für Fantasy-Spieler</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <h1>Kickfeed</h1>
+      <p class="updated" data-generated="{{ generated_iso }}">Aktualisiert {{ generated_txt }}</p>
+    </div>
+    {% if demo %}<p class="banner demo">Vorschau mit Beispieldaten, keine echten Meldungen.</p>{% endif %}
+    {% for w in warnings %}
+      <p class="banner warn">⚠ {{ w.name }} liefert seit {{ w.last_ok }} nichts. Der Feed kann unvollständig sein.</p>
+    {% endfor %}
+    <nav class="filters" aria-label="Filter">
+      <div class="chips" role="group" aria-label="Verein">
+        <button class="chip active" data-filter="club" data-value="">Alle Vereine</button>
+        {% for c in clubs %}
+          <button class="chip" data-filter="club" data-value="{{ c.id }}" style="--club: {{ c.color }}">{{ c.name }}</button>
+        {% endfor %}
+      </div>
+      <div class="chips" role="group" aria-label="Kategorie">
+        <button class="chip active" data-filter="category" data-value="">Alle Themen</button>
+        {% for key, label in categories %}
+          <button class="chip" data-filter="category" data-value="{{ key }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </nav>
+  </header>
+
+  <main id="feed">
+    {% if not stories %}
+      <p class="empty">Noch keine Meldungen. Der Feed füllt sich beim nächsten Lauf.</p>
+    {% endif %}
+    {% for s in stories %}
+    <article class="card" id="{{ s.id }}" data-club="{{ s.club_id }}" data-category="{{ s.category }}" style="--club: {{ s.color }}">
+      <div class="line1">
+        <span class="sym sym-{{ s.symbol_cls }}" role="img" aria-label="{{ s.symbol_text }}">{{ s.symbol }}</span>
+        <h2><span class="who">{{ s.who }}</span> <span class="sep">·</span> <span class="status">{{ s.label }}</span>{% if s.show_club %} <span class="sep">·</span> <span class="club">{{ s.club }}</span>{% endif %}</h2>
+      </div>
+      {% if s.next_match %}<p class="next">Nächstes Spiel: {{ s.next_match }}</p>{% endif %}
+      <p class="meta">
+        <time datetime="{{ s.updated_iso }}" class="rel">{{ s.updated_rel }}</time>
+        <span class="dot">·</span>
+        <button class="share" data-id="{{ s.id }}" data-text="{{ s.who }} · {{ s.label }}{% if s.show_club %} · {{ s.club }}{% endif %}">Teilen</button>
+        <span class="admin-only"><span class="dot">·</span> <button class="copy-id" data-id="{{ s.id }}" title="Story-ID für korrekturen.yaml kopieren">✎ {{ s.id }}</button></span>
+      </p>
+      <div class="more">
+        {% if s.history|length > 1 %}
+        <details>
+          <summary>Verlauf</summary>
+          <ol class="history">
+            {% for h in s.history|reverse %}
+              <li><span class="sym-small sym-{{ h.cls }}">{{ h.symbol }}</span> {{ h.date }} {{ h.label }}</li>
+            {% endfor %}
+          </ol>
+        </details>
+        {% endif %}
+        <details>
+          <summary>{{ s.sources|length }} {{ "Quelle" if s.sources|length == 1 else "Quellen" }}</summary>
+          <ul class="sources">
+            {% for q in s.sources %}
+              <li><a href="{{ q.url }}" rel="noopener" target="_blank">{{ q.name }}</a></li>
+            {% endfor %}
+          </ul>
+          {% if s.search %}
+          <p class="search">Selbst nachlesen:
+            {% for q in s.search %}<a href="{{ q.url }}" rel="noopener nofollow" target="_blank">{{ q.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+          </p>
+          {% endif %}
+        </details>
+      </div>
+    </article>
+    {% endfor %}
+  </main>
+
+  <footer>
+    <p><strong>Hinweis:</strong> Die Symbole sind eine automatische Einschätzung ohne Gewähr
+      (↑ gut · ↓ schlecht · → neutral · ? unklar). Die Seite hat keine offizielle Verbindung zu Kickbase,
+      der Bundesliga oder den Vereinen. Angezeigt werden eigene Zusammenfassungen mit Link zur Quelle.</p>
+    <p>Spielplan: OpenLigaDB.</p>
+    <details class="health">
+      <summary>Status der Quellen</summary>
+      <ul>
+        {% for h in health %}
+          <li class="{{ 'ok' if h.ok else 'bad' }}">{{ '●' }} {{ h.name }}: zuletzt erfolgreich {{ h.last_ok }}{% if h.error %} ({{ h.error }}){% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </footer>
+  <script src="static/app.js"></script>
+</body>
+</html>

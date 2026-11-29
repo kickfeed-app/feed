@@ -1,0 +1,261 @@
+# Regeln: wonach das System entscheidet. Code = Maschine, diese Datei = ihre Einstellungen.
+# Änderungen hier immer mit den Tests prüfen:  python -m pytest
+#
+# Muster sind reguläre Ausdrücke (Groß-/Kleinschreibung egal).
+# (?-i:...) erzwingt exakte Schreibweise, z. B. für "OP".
+
+# ---------------------------------------------------------------------------
+# Statusleiter (Verfügbarkeit eines Spielers). Höhere Stufe = näher am Einsatz.
+# Die Richtung der Änderung bestimmt das Symbol: aufwärts ↑, abwärts ↓.
+# ---------------------------------------------------------------------------
+ladder:
+  - ausfall
+  - reha
+  - lauftraining
+  - mannschaftstraining
+  - kader
+
+# Endzustand einer Verfügbarkeits-Story: ab hier gilt sie als geschlossen.
+ladder_closed_at: kader
+
+# ---------------------------------------------------------------------------
+# Status-Wörter. Reihenfolge = Priorität: Der erste Treffer in dieser Liste gewinnt.
+# Fortschritt (Kader, Training) steht vor "Fällt aus", weil Meldungen wie
+# "Nach Kreuzbandriss zurück im Mannschaftstraining" sonst falsch gelesen würden.
+# Verletzungswörter direkt nach "nach"/"after"/"trotz" zählen nicht.
+# Treffen trotzdem Fortschritt UND "Fällt aus" zusammen -> "?" (widersprüchlich).
+# category: verfuegbarkeit | sperre | trainer | transfer | sonstiges
+# symbol_default: Symbol, wenn es für den Spieler noch keinen früheren Stand gibt.
+# ---------------------------------------------------------------------------
+statuses:
+  sperre_abgesessen:
+    label: "Sperre abgesessen"
+    category: sperre
+    symbol_default: "↑"
+    patterns:
+      - "sperre abgesessen"
+      - "wieder spielberechtigt"
+      - "suspension (is )?over"
+
+  sperre:
+    label: "Gesperrt"
+    category: sperre
+    symbol_default: "↓"
+    patterns:
+      - "gelbsperre"
+      - "gelb-?rot"
+      - "rote karte"
+      - "(?-i:\\bRot\\b)"
+      - "platzverweis"
+      - "\\bgesperrt\\b"
+      - "\\bsperre\\b"
+      - "suspended"
+      - "suspension"
+
+  kader:
+    label: "Im Kader"
+    category: verfuegbarkeit
+    symbol_default: "↑"
+    patterns:
+      - "im kader"
+      - "kader zurück"
+      - "zurück im kader"
+      - "\\bcomeback\\b"
+      - "rückkehr"
+      - "kehrt zurück"
+      - "einsatzbereit"
+      - "\\bwieder fit\\b"
+      - "entwarnung"
+      - "steht zur verfügung"
+      - "\\bavailable\\b"
+      - "back in the squad"
+      - "\\breturns\\b"
+
+  mannschaftstraining:
+    label: "Mannschaftstraining"
+    category: verfuegbarkeit
+    symbol_default: "↑"
+    patterns:
+      - "mannschaftstraining"
+      - "teamtraining"
+      - "trainiert wieder"
+      - "zurück im training"
+      - "back in (full )?training"
+      - "full training"
+
+  lauftraining:
+    label: "Lauftraining"
+    category: verfuegbarkeit
+    symbol_default: "↑"
+    patterns:
+      - "lauftraining"
+      - "läuft wieder"
+      - "individuelles training"
+      - "einzeltraining"
+      - "erstmals (wieder )?mit ball"
+      - "individual training"
+
+  reha:
+    label: "Reha"
+    category: verfuegbarkeit
+    symbol_default: "?"
+    patterns:
+      - "\\breha\\b"
+      - "aufbautraining"
+      - "rehabilitation"
+
+  fraglich:
+    label: "Fraglich"
+    category: verfuegbarkeit
+    symbol_default: "?"
+    patterns:
+      - "fraglich"
+      - "angeschlagen"
+      - "wackelt"
+      - "fragezeichen"
+      - "einsatz offen"
+      - "\\bdoubt"
+      - "\\bknock\\b"
+
+  ausfall:
+    label: "Fällt aus"
+    category: verfuegbarkeit
+    symbol_default: "↓"
+    patterns:
+      - "fällt (\\w+ ){0,4}aus\\b"
+      - "\\bausfallen\\b"
+      - "\\bverzichten\\b"
+      - "\\bfehlt\\b"
+      - "\\bverletzt"
+      - "verletzung"
+      - "kreuzbandriss"
+      - "muskelfaserriss"
+      - "faserriss"
+      - "bänderriss"
+      - "sehnenriss"
+      - "muskelverletzung"
+      - "zerrung"
+      - "bruch\\b"
+      - "gebrochen"
+      - "operiert"
+      - "operation"
+      - "(?-i:\\bOP\\b)"
+      - "saison-?aus"
+      - "\\bausfall\\b"
+      - "muss passen"
+      - "gehirnerschütterung"
+      - "erkrankt"
+      - "\\binfekt"
+      - "bleibt außen vor"
+      - "rückschlag"
+      - "comeback (verschoben|verzögert|platzt|geplatzt)"
+      - "ruled out"
+      - "sidelined"
+      - "\\binjur"
+      - "surgery"
+      - "will miss"
+      - "to miss\\b"
+
+  trainerwechsel:
+    label: "Trainerwechsel"
+    category: trainer
+    symbol_default: "?"
+    club_level: true          # betrifft den ganzen Kader, kein einzelner Spieler nötig
+    patterns:
+      - "trainerwechsel"
+      - "neuer trainer"
+      - "(trainer|coach)\\b.{0,40}\\b(entlassen|freigestellt|beurlaubt)"
+      - "(entlassen|freigestellt|beurlaubt)\\b.{0,40}\\b(trainer|coach)"
+      - "trennt sich von (trainer|coach|cheftrainer)"
+      - "\\bsacked\\b"
+      - "new (head )?coach"
+
+  transfer:
+    label: "Transfer"
+    category: transfer
+    symbol_default: "?"
+    patterns:
+      - "\\bwechselt\\b"
+      - "\\bwechsel\\b"
+      - "verpflichtet"
+      - "\\btransfer"
+      - "\\bleihe\\b"
+      - "ausgeliehen"
+      - "unterschreibt"
+      - "\\bsigns\\b"
+      - "\\bjoins\\b"
+
+  vertrag:
+    label: "Vertrag verlängert"
+    category: sonstiges
+    symbol_default: "→"
+    patterns:
+      - "verlängert"
+      - "vertragsverlängerung"
+      - "extends (his )?contract"
+
+# ---------------------------------------------------------------------------
+# Verneinungen: stehen sie kurz vor einem Status-Wort, dreht sich die Bedeutung.
+#   "nicht im Mannschaftstraining"  -> kein Fortschritt -> ↓
+#   "keine Verletzung"/"nicht verletzt" -> Entwarnung   -> ↑
+# Eine verneinte Meldung verändert die Statusleiter nicht.
+# ---------------------------------------------------------------------------
+negations:
+  window_words: 4          # so viele Wörter vor dem Status-Wort werden geprüft
+  words:
+    - "nicht"
+    - "kein"
+    - "keine"
+    - "keinen"
+    - "keiner"
+    - "ohne"
+    - "noch nicht"
+    - "weiterhin nicht"
+    - "not"
+    - "no"
+    - "without"
+    - "yet to"
+
+# ---------------------------------------------------------------------------
+# Rückblick-Wörter: Ein "Fällt aus"-Wort direkt danach beschreibt die Vergangenheit
+# ("nach Kreuzbandriss", "trotz Verletzung") und zählt nicht als aktueller Status.
+# ---------------------------------------------------------------------------
+lookback:
+  window_words: 2
+  words: ["nach", "seit", "trotz", "after", "despite", "since"]
+
+# ---------------------------------------------------------------------------
+# Vermutungen/Gerüchte: dann gibt es immer "?" statt ↑ oder ↓.
+# ---------------------------------------------------------------------------
+speculation:
+  question_mark_headline: true   # Überschrift mit Fragezeichen = Vermutung
+  words:
+    - "\\bkönnte\\b"
+    - "\\bkönnten\\b"
+    - "\\bdroht\\b"
+    - "\\bdrohen\\b"
+    - "\\bwohl\\b"
+    - "\\boffenbar\\b"
+    - "\\bangeblich\\b"
+    - "\\bvermutlich\\b"
+    - "\\bwahrscheinlich\\b"
+    - "\\bmöglicherweise\\b"
+    - "\\bgerücht\\b"
+    - "\\bspekulation\\b"
+    - "\\bsoll\\b"
+    - "\\bsollen\\b"
+    - "bericht:"
+    - "\\bmedienbericht\\b"
+    - "\\bcould\\b"
+    - "\\bmight\\b"
+    - "\\breportedly\\b"
+    - "\\brumou?r\\b"
+
+# ---------------------------------------------------------------------------
+# Schwellenwerte
+# ---------------------------------------------------------------------------
+thresholds:
+  duplicate_window_hours: 48     # gleiche Info innerhalb dieses Fensters = Duplikat
+  archive_after_days: 14         # Story ohne Update -> Archiv
+  health_warn_hours: 48          # Quelle liefert so lange nichts -> Warnung
+  max_item_age_days: 7           # ältere Meldungen beim Einsammeln ignorieren
