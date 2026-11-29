@@ -235,7 +235,9 @@ negations:
 # ---------------------------------------------------------------------------
 lookback:
   window_words: 2
-  words: ["nach", "seit", "trotz", "after", "despite", "since"]
+  # "seiner/ihrer Verletzung" = schon bekannte Verletzung, keine neue Ausfallmeldung
+  # (Anlass: "Neuer gibt Update zu seiner Verletzung", Korrektur #3 von Andi)
+  words: ["nach", "seit", "trotz", "seiner", "ihrer", "after", "despite", "since"]
 
 # ---------------------------------------------------------------------------
 # Vermutungen/Gerüchte: dann gibt es immer "?" statt ↑ oder ↓.

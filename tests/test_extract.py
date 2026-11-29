@@ -137,3 +137,11 @@ def test_surname_that_is_a_first_name_needs_full_name(clubs):
     idx = Index(clubs, [make_player("Lennart Karl", "fcb")])
     assert idx.resolve_players("Karl-Heinz Rummenigge fällt mit einem Infekt aus", {"fcb"})[0] == []
     assert [p.id for p in idx.resolve_players("Lennart Karl fällt mit einem Infekt aus", {"fcb"})[0]] == ["fcb-lennart-karl"]
+
+
+def test_update_on_known_injury_is_not_a_new_absence(index, rules):
+    # Korrektur #3: "Neuer gibt Update zu seiner Verletzung" ist keine neue Ausfallmeldung
+    a = analyze("Bayern-Torhüter Tom Keller gibt Update zu seiner Verletzung", "", index, rules)
+    assert a.decision != "relevant" or a.findings[0].status != "ausfall"
+    a = analyze("Tom Keller fällt wegen seiner Verletzung weiter aus", "", index, rules)
+    assert a.findings and a.findings[0].status == "ausfall"
