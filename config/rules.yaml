@@ -116,6 +116,9 @@ statuses:
       - "musste (\\w+ ){0,3}(verletzt |verletzungsbedingt )?(vom platz|raus|runter|ausgewechselt werden)"
       - "humpelte vom platz"
       - "verletzt vom platz"
+      # "ausgewechselt" bis zu 12 Wörter vor/nach einem Verletzungswort (auch "in der 39. Minute")
+      - "(verletz\\w*|knie|schlag|schmerz\\w*|blessur|angeschlagen|humpel\\w*|oberschenkel|muskel\\w*|wade|sprunggelenk|knöchel|schulter|kopf)\\W+(?:\\w+\\W+){0,12}?(ausgewechselt|auswechseln|auswechslung|vom platz)"
+      - "(ausgewechselt|auswechseln|auswechslung|vom platz)\\W+(?:\\w+\\W+){0,12}?(verletz\\w*|knie|schlag|schmerz\\w*|blessur|angeschlagen|humpel\\w*|oberschenkel|muskel\\w*|wade|sprunggelenk|knöchel|schulter|kopf)"
       - "(injured|injury)( \\w+){0,2} (substituted|subbed off|forced off)"
     ignore_if:              # ausdrückliche Ausfallmeldung -> "Fällt aus" gewinnt
       - "fällt (\\w+ ){0,4}aus\\b"

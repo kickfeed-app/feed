@@ -162,3 +162,15 @@ def test_other_first_name_or_role_before_surname(clubs):
     assert idx.resolve_players("Trainer Baum sah Rot", {"sge"})[0] == []
     assert [p.id for p in idx.resolve_players("Eintracht: Baum sah Rot", {"sge"})[0]] == ["sge-elias-baum"]
     assert [p.id for p in idx.resolve_players("Elias Baum sah Rot", {"sge"})[0]] == ["sge-elias-baum"]
+
+
+def test_substitution_with_minute_and_knock(index, rules):
+    a = analyze("Nächster Schock um BVB-Profi Tom Keller",
+                "Tom Keller musste in der 39. Minute ausgewechselt werden, nachdem er einen Schlag aufs Knie bekam.",
+                index, rules)
+    assert a.findings[0].status == "verletzt_ausgewechselt"
+
+
+def test_tactical_substitution_is_not_injury(index, rules):
+    a = analyze("Tom Keller wurde in der 70. Minute ausgewechselt", "Der Trainer wollte frische Kräfte bringen.", index, rules)
+    assert a.decision != "relevant"
