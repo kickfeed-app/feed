@@ -24,8 +24,10 @@ sources:
     club: fcb
     details: true
     details_per_run: 10
-    timeout: 45               # Seite antwortete beim ersten Lauf nicht innerhalb von 20 Sekunden
-    status: erlaubt
+    timeout: 45
+    status: gesperrt
+    # 29.11.2026: fcbayern.com antwortet GitHub-Servern nicht (zweimal Zeitüberschreitung, auch nach 45 s),
+    # vermutlich Bot-Schutz. Wird nicht umgangen. Bayern-News kommen weiter über Sport1.
     notes: "Google-News-Sitemap mit Titel und Datum. robots.txt und Impressum ohne Vorbehalt."
 
   - id: web_hsv
