@@ -1,0 +1,40 @@
+name: Korrektur
+description: Eine Karte im Feed ist falsch. Wird automatisch übernommen (nur für Admins).
+title: "Korrektur: "
+labels: ["korrektur"]
+body:
+  - type: input
+    id: story
+    attributes:
+      label: Story-ID
+      description: Wird beim Tippen auf ✎ automatisch ausgefüllt.
+    validations:
+      required: true
+  - type: input
+    id: aktuell
+    attributes:
+      label: Aktuell im Feed
+      description: Nur zur Info, wird automatisch ausgefüllt.
+  - type: dropdown
+    id: falsch
+    attributes:
+      label: Was ist falsch?
+      options:
+        - Symbol ist falsch
+        - Status ist falsch
+        - Falscher Spieler
+        - Nicht relevant (ausblenden)
+        - Doppelt (Duplikat)
+        - Komplett falsch (löschen)
+    validations:
+      required: true
+  - type: input
+    id: richtig
+    attributes:
+      label: Was ist richtig?
+      description: "Symbol: ↑ ↓ → ? (oder gut/schlecht/neutral/unklar). Status: z. B. Mannschaftstraining, Fällt aus, Fraglich, Im Kader. Spieler: voller Name. Duplikat: Story-ID der richtigen Karte (optional). Bei ausblenden/löschen leer lassen."
+  - type: textarea
+    id: grund
+    attributes:
+      label: Kommentar (optional)
+      description: Kurz, warum. Hilft dem System später beim Lernen.

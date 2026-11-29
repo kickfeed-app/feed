@@ -1,0 +1,157 @@
+"""Korrektur-Formular (GitHub-Issue) -> Eintrag in config/korrekturen.yaml.
+
+Ablauf im Workflow "Korrektur übernehmen":
+1. Andi tippt im Admin-Modus auf ✎ -> vorausgefülltes Issue-Formular -> absenden.
+2. Dieses Modul liest das Formular, prüft es gegen die Datenbank (Story vorhanden?
+   Spieler bekannt? Symbol/Status gültig?) und hängt einen Eintrag an korrekturen.yaml.
+3. Der Workflow committet, baut den Feed neu und antwortet im Issue.
+
+Nur Issues von Admins/Mitgliedern des Repos werden übernommen.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+from .config import Rules
+from .text import fold
+
+ALLOWED_AUTHORS = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+LABELS = {
+    "Story-ID": "story",
+    "Aktuell im Feed": "aktuell",
+    "Was ist falsch?": "falsch",
+    "Was ist richtig?": "richtig",
+    "Kommentar (optional)": "grund",
+}
+FALSCH = {
+    "Symbol ist falsch": "symbol",
+    "Status ist falsch": "status",
+    "Falscher Spieler": "spieler",
+    "Nicht relevant (ausblenden)": "nicht_relevant",
+    "Doppelt (Duplikat)": "duplikat",
+    "Komplett falsch (löschen)": "loeschen",
+}
+SYMBOL_WORDS = {
+    "↑": "↑", "gut": "↑", "hoch": "↑", "pfeil hoch": "↑", "up": "↑",
+    "↓": "↓", "schlecht": "↓", "runter": "↓", "pfeil runter": "↓", "down": "↓",
+    "→": "→", "neutral": "→", "rechts": "→",
+    "?": "?", "unklar": "?", "fragezeichen": "?",
+}
+
+
+@dataclass
+class Result:
+    ok: bool
+    message: str
+    entry: dict | None = None
+
+
+def parse_body(body: str) -> dict[str, str]:
+    """Antworten eines GitHub-Issue-Formulars: '### Frage' gefolgt von der Antwort."""
+    out: dict[str, str] = {}
+    parts = re.split(r"^###\s+(.+?)\s*$", body or "", flags=re.M)
+    for i in range(1, len(parts) - 1, 2):
+        key = LABELS.get(parts[i].strip())
+        if not key:
+            continue
+        val = parts[i + 1].strip()
+        if val in ("_No response_", "_Keine Antwort_", "None"):
+            val = ""
+        out[key] = val
+    return out
+
+
+def _status_key(value: str, rules: Rules) -> str | None:
+    v = fold(value).strip()
+    for s in rules.statuses:
+        if v in (fold(s.key), fold(s.label)):
+            return s.key
+    aliases = {"verletzt": "ausfall", "faellt aus": "ausfall", "ausfall": "ausfall", "training": "mannschaftstraining",
+               "kader": "kader", "fit": "kader", "gesperrt": "sperre", "sperre": "sperre"}
+    return aliases.get(v)
+
+
+def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Result:
+    sid = fields.get("story", "").strip()
+    if not sid:
+        return Result(False, "Keine Story-ID angegeben.")
+    story = conn.execute("SELECT * FROM stories WHERE id = ?", (sid,)).fetchone()
+    if not story:
+        return Result(False, f"Story-ID `{sid}` gibt es nicht (mehr). Vielleicht wurde der Feed inzwischen neu ausgewertet.")
+    falsch = FALSCH.get(fields.get("falsch", "").strip())
+    if not falsch:
+        return Result(False, "Bitte bei „Was ist falsch?“ eine Option auswählen.")
+    raw = fields.get("richtig", "").strip()
+    richtig = ""
+    if falsch == "symbol":
+        richtig = SYMBOL_WORDS.get(raw.lower(), "")
+        if not richtig:
+            return Result(False, f"Symbol `{raw}` verstehe ich nicht. Erlaubt: ↑ ↓ → ? oder gut/schlecht/neutral/unklar.")
+    elif falsch == "status":
+        richtig = _status_key(raw, rules) or ""
+        if not richtig:
+            labels = ", ".join(s.label for s in rules.statuses)
+            return Result(False, f"Status `{raw}` verstehe ich nicht. Möglich: {labels}.")
+    elif falsch == "spieler":
+        row = conn.execute("SELECT id FROM players WHERE lower(name) = lower(?)", (raw,)).fetchall()
+        if len(row) != 1:
+            found = conn.execute("SELECT id FROM players WHERE id = ?", (raw,)).fetchone()
+            if not found:
+                return Result(False, f"Spieler `{raw}` nicht eindeutig gefunden. Bitte den vollen Namen angeben.")
+            richtig = found["id"]
+        else:
+            richtig = row[0]["id"]
+    elif falsch == "duplikat" and raw:
+        if not conn.execute("SELECT 1 FROM stories WHERE id = ?", (raw,)).fetchone():
+            return Result(False, f"Die angegebene richtige Karte `{raw}` gibt es nicht.")
+        richtig = raw
+    entry = {"story": sid, "falsch": falsch}
+    if richtig:
+        entry["richtig"] = richtig
+    entry["grund"] = fields.get("grund", "").strip() or "per ✎-Formular"
+    entry["datum"] = today.isoformat()
+    return Result(True, "ok", entry)
+
+
+def append(path: Path, entry: dict) -> None:
+    """Eintrag an korrekturen.yaml anhängen, Kommentare oben bleiben erhalten."""
+    text = path.read_text(encoding="utf-8")
+    block = yaml.safe_dump([entry], allow_unicode=True, sort_keys=False, default_flow_style=False)
+    if re.search(r"^korrekturen:\s*\[\]\s*$", text, flags=re.M):
+        text = re.sub(r"^korrekturen:\s*\[\]\s*$", "korrekturen:\n" + block.rstrip("\n"), text, flags=re.M)
+    else:
+        text = text.rstrip("\n") + "\n" + block.rstrip("\n")
+    path.write_text(text.rstrip("\n") + "\n", encoding="utf-8")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))         # Datei muss lesbar bleiben
+    assert isinstance(data.get("korrekturen"), list)
+
+
+def describe(entry: dict) -> str:
+    what = {"symbol": "Symbol", "status": "Status", "spieler": "Spieler", "nicht_relevant": "ausgeblendet (nicht relevant)",
+            "duplikat": "als Duplikat ausgeblendet", "loeschen": "gelöscht"}[entry["falsch"]]
+    if "richtig" in entry and entry["falsch"] in ("symbol", "status", "spieler"):
+        return f"{what} → **{entry['richtig']}**"
+    return what
+
+
+def run(event_path: str, db_conn, rules: Rules, yaml_path: Path, result_path: Path, today: date | None = None) -> Result:
+    event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+    issue = event.get("issue") or {}
+    if issue.get("author_association") not in ALLOWED_AUTHORS:
+        res = Result(False, "Korrekturen werden nur von Admins des Projekts automatisch übernommen.")
+    else:
+        res = build_entry(parse_body(issue.get("body") or ""), db_conn, rules, today or date.today())
+        if res.ok:
+            append(yaml_path, res.entry)
+            res.message = f"✅ Übernommen: `{res.entry['story']}`: {describe(res.entry)}. Der Feed wird gerade neu gebaut (1–2 Minuten)."
+    result_path.write_text(json.dumps({"ok": res.ok, "message": res.message, "entry": res.entry},
+                                      ensure_ascii=False), encoding="utf-8")
+    return res

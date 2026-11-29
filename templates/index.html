@@ -50,7 +50,7 @@
         <time datetime="{{ s.updated_iso }}" class="rel">{{ s.updated_rel }}</time>
         <span class="dot">·</span>
         <button class="share" data-id="{{ s.id }}" data-text="{{ s.who }} · {{ s.label }}{% if s.detail %} ({{ s.detail }}){% endif %}{% if s.show_club %} · {{ s.club }}{% endif %}">Teilen</button>
-        <span class="admin-only"><span class="dot">·</span> <button class="copy-id" data-id="{{ s.id }}" title="Story-ID für korrekturen.yaml kopieren">✎ {{ s.id }}</button></span>
+        <span class="admin-only"><span class="dot">·</span> <a class="fix" href="{{ s.fix_url }}" target="_blank" rel="noopener" title="Diese Karte korrigieren">✎ Korrigieren</a></span>
       </p>
       <div class="more">
         {% if s.squad %}

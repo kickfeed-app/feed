@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
+from urllib.parse import urlencode
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -193,6 +195,7 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 "who": who,
                 "label": label,
                 "detail": detail,
+                "fix_url": correction_url(sid, who, label, symbol, detail),
                 "club_id": club.id if club else "",
                 "club": club.name if club else "",
                 "show_club": show_club,
@@ -237,6 +240,17 @@ def health(conn, sources: list[Source], rules: Rules, now: datetime) -> list[dic
             }
         )
     return out
+
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "kickfeed-app/feed")
+
+
+def correction_url(story_id: str, who: str, label: str, symbol: str, detail: str = "") -> str:
+    """Link zum vorausgefüllten Korrektur-Formular (GitHub-Issue) für eine Karte."""
+    now_txt = f"{symbol} {who} · {label}" + (f" · {detail}" if detail else "")
+    params = {"template": "korrektur.yml", "title": f"Korrektur: {who} · {label}",
+              "story": story_id, "aktuell": now_txt}
+    return f"https://github.com/{REPO}/issues/new?{urlencode(params)}"
 
 
 def _asset_version() -> str:

@@ -213,3 +213,6 @@ body.admin .admin-block { display: block; }
 .stats th:not(:first-child), .stats td:not(:first-child) { text-align: right; }
 .stats tr.zero td { color: var(--down); font-weight: 600; }
 .stats-note { color: var(--muted); font-size: 0.8125rem; margin: 6px 0; }
+
+/* Korrektur-Link (Admin-Modus) */
+.meta .fix { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 0.875rem; }

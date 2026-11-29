@@ -1,0 +1,75 @@
+name: Korrektur übernehmen
+
+# Läuft, wenn über ✎ ein Korrektur-Formular (Issue mit Label "korrektur") abgeschickt wird.
+# Übernommen werden nur Formulare von Admins/Mitgliedern des Repos (Prüfung im Code).
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write      # Korrektur in config/korrekturen.yaml committen
+  issues: write        # Antwort ins Issue schreiben, Issue schließen
+  actions: write       # Feed danach neu bauen lassen
+
+concurrency:
+  group: korrektur
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: contains(github.event.issue.labels.*.name, 'korrektur') || startsWith(github.event.issue.title, 'Korrektur:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+
+      # Datenbank lesen, um die Korrektur zu prüfen (Story vorhanden? Spieler bekannt?)
+      - name: Datenbank holen
+        uses: actions/cache/restore@v4
+        with:
+          path: data/kickfeed.db
+          key: kickfeed-db-korrektur-${{ github.run_id }}
+          restore-keys: kickfeed-db-
+
+      - name: Datenbank aus Sicherung holen (falls Cache leer)
+        env:
+          DATEN_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: |
+          if [ ! -f data/kickfeed.db ] && [ -n "$DATEN_TOKEN" ]; then
+            git clone -q --depth 1 "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" /tmp/daten || exit 0
+            if [ -f /tmp/daten/kickfeed.db.gz ]; then mkdir -p data && gunzip -c /tmp/daten/kickfeed.db.gz > data/kickfeed.db; fi
+          fi
+
+      - name: Formular prüfen und eintragen
+        run: python -m kickfeed korrektur
+
+      - name: Korrektur speichern
+        run: |
+          if [ "$(python -c "import json;print(json.load(open('korrektur-ergebnis.json'))['ok'])")" = "True" ]; then
+            git config user.name "kickfeed-bot"
+            git config user.email "kickfeed-bot@users.noreply.github.com"
+            git add config/korrekturen.yaml
+            git commit -q -m "Korrektur aus #${{ github.event.issue.number }}"
+            git push -q
+          fi
+
+      - name: Antworten und Feed neu bauen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          OK=$(python -c "import json;print(json.load(open('korrektur-ergebnis.json'))['ok'])")
+          python -c "import json;print(json.load(open('korrektur-ergebnis.json'))['message'])" > antwort.md
+          gh api -X POST "repos/${{ github.repository }}/issues/$NUMBER/comments" -F body=@antwort.md > /dev/null
+          if [ "$OK" = "True" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/$NUMBER" -f state=closed -f state_reason=completed > /dev/null
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -f ref=main
+          fi
