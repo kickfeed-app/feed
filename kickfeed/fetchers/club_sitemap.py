@@ -1,4 +1,4 @@
-"""Vereinswebsites über ihre Sitemap.
+"""Vereinswebsites über ihre Sitemap (oder, ohne nutzbare Sitemap, über Übersichtsseiten).
 
 Die meisten Vereins-Sitemaps haben kein Datum pro Artikel. Deshalb:
 - Beim ersten Lauf werden alle vorhandenen Artikel-Adressen nur als "bekannt" gemerkt.
@@ -12,6 +12,8 @@ from __future__ import annotations
 import gzip
 import re
 import xml.etree.ElementTree as ET
+
+from urllib.parse import urljoin
 
 from . import http
 
@@ -33,9 +35,30 @@ def parse_sitemap(xml_text: str) -> tuple[list[str], list[str]]:
     return [], locs
 
 
+def links_from_pages(pages: list[tuple[str, str]], link_pattern: str) -> list[str]:
+    """Artikel-Links aus dem Quelltext von Übersichtsseiten [(Adresse, HTML)]."""
+    rx = re.compile(link_pattern)
+    seen, out = set(), []
+    for base, text in pages:
+        for m in rx.finditer(text.replace("\\/", "/")):      # auch Links in JSON ("https:\/\/...")
+            u = urljoin(base, m.group(0))
+            if u not in seen:
+                seen.add(u)
+                out.append(u)
+    return out
+
+
 def list_urls(source) -> list[str]:
-    """Alle Artikel-Adressen aus der Sitemap, die zum Muster der Quelle passen."""
+    """Alle Artikel-Adressen aus der Sitemap bzw. den Übersichtsseiten der Quelle."""
     raw = source.raw
+    if raw.get("listing"):
+        pages = []
+        for page in raw["listing"]:
+            try:
+                pages.append((page, http.get(page).text))
+            except Exception:              # einzelne Übersichtsseite fehlt: die anderen reichen
+                continue
+        return links_from_pages(pages, raw["link_pattern"])
     pattern = re.compile(raw["url_pattern"])
     child_filter = re.compile(raw["child_pattern"]) if raw.get("child_pattern") else None
     resp = http.get(raw["sitemap"])

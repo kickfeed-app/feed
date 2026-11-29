@@ -132,3 +132,14 @@ def test_gzip_sitemap():
     import gzip
     children, urls = club_sitemap.parse_sitemap(gzip.compress(SITEMAP.encode()))
     assert len(urls) == 3
+
+
+def test_links_from_listing_pages_incl_json():
+    page = ('<a href="/de/de/aktuelles/news/news.html/2026/11/29/Brandt-faellt-aus.html">x</a>'
+            '{"link":"https:\\/\\/www.bvb.de\\/de\\/de\\/aktuelles\\/news\\/news.html\\/2026\\/11\\/28\\/Kader.html"}'
+            '<a href="/de/de/tickets.html">t</a>')
+    src = next(s for s in config.load_sources() if s.id == "web_bvb")
+    urls = club_sitemap.links_from_pages([("https://www.bvb.de/de/de/aktuelles/news.html", page)],
+                                         src.raw["link_pattern"])
+    assert urls == ["https://www.bvb.de/de/de/aktuelles/news/news.html/2026/11/29/Brandt-faellt-aus.html",
+                    "https://www.bvb.de/de/de/aktuelles/news/news.html/2026/11/28/Kader.html"]

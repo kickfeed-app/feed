@@ -108,9 +108,22 @@ sources:
     status: erlaubt
     notes: "WordPress-RSS mit Titel, Datum, Kurztext. Geprüft 29.11.2026: robots.txt nur /wp-admin/ gesperrt, Impressum ohne Vorbehalt."
 
+  # BVB: Sitemap per robots.txt gesperrt, News-Seiten erlaubt -> Artikel-Links aus Übersichtsseiten.
+  - id: web_bvb
+    name: Borussia Dortmund (Website)
+    type: club_sitemap
+    listing:
+      - "https://www.bvb.de/de/de/aktuelles/news.html"
+      - "https://www.bvb.de/de/de.html"
+    link_pattern: "(?:https://www\\.bvb\\.de)?/de/de/aktuelles/news/news\\.html/\\d{4}/\\d{1,2}/\\d{1,2}/[A-Za-z0-9%_.-]+?\\.html"
+    club: bvb
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Versuchsweise (29.11.2026). robots.txt sperrt nur Sitemap und Suche. Impressum: 'Alle Rechte vorbehalten' (allgemein, kein TDM-Vorbehalt)."
+
   # Noch nicht angeschlossen (Stand 29.11.2026):
-  # BVB: Sitemap per robots.txt gesperrt. Eintracht: /news/detail/ per robots.txt gesperrt.
-  # Union, Köln: keine Artikel in der Sitemap. Stuttgart: News nur per JavaScript. Paderborn: Sitemap nicht erreichbar.
+  # Eintracht: /news/detail/ per robots.txt gesperrt. Union, Köln, Stuttgart: Artikel-Links nur per JavaScript.
+  # Paderborn: Sitemap nicht erreichbar. FC Bayern (Website), Hoffenheim: blockieren GitHub-Server (siehe oben).
   # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
   # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
 
