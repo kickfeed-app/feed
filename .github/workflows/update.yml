@@ -20,9 +20,6 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     env:
       KICKFEED_CONTACT: ${{ vars.KICKFEED_CONTACT }}
     steps:
@@ -63,6 +60,16 @@ jobs:
         with:
           path: site
 
+  # Veröffentlichen als eigener Job (wie in GitHubs Vorlage): Im selben Job fand
+  # deploy-pages das gerade hochgeladene Paket manchmal nicht ("0 artifact(s)").
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Veröffentlichen
         id: deployment
         uses: actions/deploy-pages@v4
