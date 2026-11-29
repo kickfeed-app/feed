@@ -94,6 +94,7 @@ jobs:
         continue-on-error: true
         env:
           DATEN_TOKEN: ${{ secrets.DATEN_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$DATEN_TOKEN" ]; then echo "kein DATEN_TOKEN, Sicherung übersprungen"; exit 0; fi
           H=$(date -u +%H)
@@ -106,7 +107,13 @@ jobs:
           gzip -c "$GITHUB_WORKSPACE/data/kickfeed.db" > kickfeed.db.gz
           printf '# Kickfeed-Daten (privat)\n\nSicherung der Datenbank vom %s (UTC). Wird automatisch ersetzt.\n' "$(date -u '+%d.%m.%Y %H:%M')" > README.md
           git add . && git commit -q -m "Sicherung $(date -u '+%Y-%m-%d %H:%M') UTC"
-          git push -q -f "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" main && echo "gesichert"
+          if git push -q -f "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" main; then
+            echo "gesichert"; STATUS=ok
+          else
+            echo "Sicherung fehlgeschlagen"; STATUS=failed
+          fi
+          cd "$GITHUB_WORKSPACE" && python -m kickfeed backupcheck "$STATUS" || true
+          [ "$STATUS" = ok ]
 
       - uses: actions/configure-pages@v5
 

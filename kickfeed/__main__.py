@@ -4,6 +4,7 @@
   python -m kickfeed squads   # Spielerliste sofort neu laden
   python -m kickfeed demo     # Vorschau mit erfundenen Beispieldaten
   python -m kickfeed monitor  # Quellenausfälle als GitHub-Issue melden (im Workflow)
+  python -m kickfeed backupcheck ok|failed   # Sicherung/Schlüssel-Ablauf melden (im Workflow)
 """
 
 from __future__ import annotations
@@ -23,7 +24,8 @@ OUT_DIR = Path(os.environ.get("KICKFEED_OUT", config.ROOT / "site"))
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="kickfeed")
-    parser.add_argument("command", choices=["run", "build", "squads", "demo", "monitor"])
+    parser.add_argument("command", choices=["run", "build", "squads", "demo", "monitor", "backupcheck"])
+    parser.add_argument("status", nargs="?", default="ok", choices=["ok", "failed"])
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -39,6 +41,8 @@ def main() -> None:
         conn.close()
     elif args.command == "monitor":
         result = monitor.run(DB_PATH)
+    elif args.command == "backupcheck":
+        result = monitor.backup_check(args.status == "ok")
     else:
         result = demo.build(OUT_DIR, config.ROOT / "data" / "demo.db")
     print(json.dumps(result, ensure_ascii=False, indent=1))

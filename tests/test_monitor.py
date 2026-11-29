@@ -54,3 +54,32 @@ def test_new_source_warns_only_after_grace_period(tmp_path):
     later = [h for h in site.health(conn, config.load_sources(), rules, NOW + timedelta(hours=50))
              if h["name"].startswith("Hamburger")][0]
     assert not later["ok"]
+
+
+def test_backup_failure_and_recovery():
+    from datetime import datetime, timezone
+    now = datetime(2026, 11, 29, tzinfo=timezone.utc)
+    gh = FakeGH()
+    gh.open_issues = lambda label=None: []
+    gh.create = lambda title, body, label=None: gh.created.append(title)
+    r = monitor.backup_sync(False, None, now, gh)
+    assert gh.created == [monitor.BACKUP_FAILED]
+    gh2 = FakeGH()
+    gh2.open_issues = lambda label=None: [{"title": monitor.BACKUP_FAILED, "number": 5}]
+    monitor.backup_sync(True, None, now, gh2)
+    assert gh2.closed == [5]
+
+
+def test_token_expiry_warning_14_days_ahead():
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2027, 11, 20, tzinfo=timezone.utc)
+    gh = FakeGH()
+    gh.open_issues = lambda label=None: []
+    gh.create = lambda title, body, label=None: gh.created.append((title, body))
+    monitor.backup_sync(True, datetime(2027, 11, 30, tzinfo=timezone.utc), now, gh)
+    assert gh.created and gh.created[0][0] == monitor.TOKEN_EXPIRING and "30.11.2027" in gh.created[0][1]
+    gh2 = FakeGH()
+    gh2.open_issues = lambda label=None: []
+    gh2.create = lambda title, body, label=None: gh2.created.append(title)
+    monitor.backup_sync(True, now + timedelta(days=200), now, gh2)
+    assert gh2.created == []
