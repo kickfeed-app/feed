@@ -2,6 +2,10 @@
 # status: erlaubt | nur_abgleich | gesperrt
 # Der Code nutzt eine Quelle nur so, wie ihr Status es erlaubt.
 # Notschalter: status auf "gesperrt" setzen -> alle Inhalte der Quelle verschwinden beim nächsten Lauf.
+#
+# GRUNDREGEL (Andi, 29.11.2026): Nur Quellen, die auch eine spätere KOMMERZIELLE Nutzung
+# (App/Website mit Einnahmen) zulassen. Kein TDM-Vorbehalt UND keine "nur nichtkommerziell"-Klausel.
+# Abgelehnt deshalb u. a.: Berliner Zeitung (AGB: nur nichtkommerziell), FC-Bayern-Website (kommerzielle Nutzung untersagt).
 
 sources:
   - id: sport1
