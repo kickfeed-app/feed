@@ -107,3 +107,11 @@ def test_reset_merges_sport1_mirror_items(tmp_path):
     reset_processing(c)
     urls = sorted(r[0] for r in c.execute("SELECT url FROM raw_items"))
     assert urls == ["https://www.sport1.de/x", "https://www.sport1.de/y"]
+
+
+def test_news_sitemap_index_children():
+    from kickfeed.fetchers import sport1
+    idx = """<?xml version="1.0"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<sitemap><loc>https://www.rnz.de/sitemap/43-2026-4-0001.xml</loc></sitemap></sitemapindex>"""
+    assert sport1.child_sitemaps(idx) == ["https://www.rnz.de/sitemap/43-2026-4-0001.xml"]
+    assert sport1.child_sitemaps('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>') == []

@@ -47,6 +47,19 @@ def parse(xml_text: str, source_id: str, url_filter: str = "", club_id: str | No
     return items
 
 
+def child_sitemaps(xml_text: str) -> list[str]:
+    """Bei einer Index-Datei (sitemapindex) die Adressen der Unter-Sitemaps, sonst []."""
+    root = ET.fromstring(xml_text)
+    if not root.tag.endswith("sitemapindex"):
+        return []
+    return [(el.findtext("sm:loc", default="", namespaces=NS) or "").strip() for el in root.findall("sm:sitemap", NS)]
+
+
 def fetch(source) -> list[RawItem]:
-    resp = http.get(source.raw["url"], timeout=float(source.raw.get("timeout", http.TIMEOUT)))
-    return parse(resp.text, source.id, source.raw.get("url_filter", ""), source.raw.get("club"))
+    timeout = float(source.raw.get("timeout", http.TIMEOUT))
+    resp = http.get(source.raw["url"], timeout=timeout)
+    text = resp.text
+    children = [c for c in child_sitemaps(text) if c]
+    if children:                               # z. B. RNZ: Index mit einer aktuellen News-Sitemap
+        text = http.get(children[0], timeout=timeout).text
+    return parse(text, source.id, source.raw.get("url_filter", ""), source.raw.get("club"))

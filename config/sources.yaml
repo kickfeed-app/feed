@@ -121,6 +121,17 @@ sources:
     status: erlaubt
     notes: "Versuchsweise (29.11.2026). robots.txt sperrt nur Sitemap und Suche. Impressum: 'Alle Rechte vorbehalten' (allgemein, kein TDM-Vorbehalt)."
 
+  # --- Regionalzeitungen (geprüft 29.11.2026; die meisten Verlage haben einen TDM-Vorbehalt) ---
+  - id: rnz
+    name: Rhein-Neckar-Zeitung
+    type: news_sitemap
+    url: "https://www.rnz.de/sitemap-index/43-News_Sitemap_Relaunch.xml"
+    url_filter: "/sport/"
+    details: true
+    details_per_run: 8
+    status: erlaubt
+    notes: "Regionalzeitung (Hoffenheim). robots.txt ohne TDM-Vorbehalt (sperrt nur namentlich KI-Crawler), Impressum ohne Vorbehalt, keine Website-Nutzungsbedingungen."
+
   # Noch nicht angeschlossen (Stand 29.11.2026):
   # Eintracht: /news/detail/ per robots.txt gesperrt. Union, Köln, Stuttgart: Artikel-Links nur per JavaScript.
   # Paderborn: Sitemap nicht erreichbar. FC Bayern (Website), Hoffenheim: blockieren GitHub-Server (siehe oben).
