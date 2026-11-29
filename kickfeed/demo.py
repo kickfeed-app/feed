@@ -16,7 +16,7 @@ from .players import make_player
 from .timeutil import iso, now_utc
 
 DEMO_PLAYERS = {
-    "svw": ["Lukas Brandt", "Ole Hansen"],
+    "svw": ["Lukas Brandt", "Ole Hansen", "Max Fischer", "Jannik Vogt"],
     "fcb": ["Tom Keller", "Luca Ferreira"],
     "bvb": ["Jonas Weber", "Mats Lindqvist"],
     "rbl": ["Noah Petersen"],
@@ -38,7 +38,7 @@ def _items(now: datetime) -> list[RawItem]:
         RawItem(s1, u + "2", u + "2", "Werder: Lukas Brandt erstmals wieder im Lauftraining", "", h(70)),
         RawItem(s1, u + "3", u + "3", "Werder-Profi Lukas Brandt zurück im Mannschaftstraining", "", h(26)),
         RawItem("bsky_werder", "at://demo/1", "https://bsky.app/profile/werder.de/post/demo1",
-                "Gute Nachrichten: Lukas Brandt ist zurück im Kader!", "Gute Nachrichten: Lukas Brandt ist zurück im Kader! 💚", h(2), "svw"),
+                "Unser Kader für Frankfurt", "Im Kader: Ole Hansen, Max Fischer, Jannik Vogt und endlich wieder Lukas Brandt 💚", h(2), "svw"),
         RawItem(s1, u + "4", u + "4", "FC Bayern: Tom Keller muss operiert werden", "", h(5)),
         RawItem(s1, u + "5", u + "5", "Bayern-Schock: Keller fällt nach OP wochenlang aus", "", h(4)),
         RawItem(s1, u + "6", u + "6", "BVB: Jonas Weber weiterhin nicht im Mannschaftstraining", "", h(9)),

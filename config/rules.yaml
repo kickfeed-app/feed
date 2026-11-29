@@ -259,3 +259,4 @@ thresholds:
   archive_after_days: 14         # Story ohne Update -> Archiv
   health_warn_hours: 48          # Quelle liefert so lange nichts -> Warnung
   max_item_age_days: 7           # ältere Meldungen beim Einsammeln ignorieren
+  kader_list_min_players: 3      # so viele Spieler "im Kader" in einer Meldung = Kaderliste -> eine Vereinskarte

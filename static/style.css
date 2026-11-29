@@ -195,3 +195,8 @@ footer .health .bad { color: var(--down); }
 @media (min-width: 680px) {
   .card { padding: 16px 18px 12px; }
 }
+
+/* Spieltagskader: Namensliste in zwei Spalten */
+.squad { margin: 0 0 8px; padding-left: 0; list-style: none; columns: 2; column-gap: 16px; }
+.squad li { padding: 3px 0; break-inside: avoid; white-space: nowrap; }
+.squad .back { color: var(--up); font-size: 0.85em; }

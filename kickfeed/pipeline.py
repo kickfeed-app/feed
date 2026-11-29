@@ -140,6 +140,49 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Auswerten
 # ---------------------------------------------------------------------------
+# Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
+# Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
+PROCESSING_VERSION = "2"
+
+
+def reset_processing(conn) -> int:
+    """Storys verwerfen und alle gespeicherten Meldungen neu auswerten lassen.
+
+    Rohmeldungen, Korrekturen, Fehlerprotokoll, Spieler und Spielplan bleiben erhalten.
+    """
+    for table in ("story_players", "story_events", "story_sources", "stories", "decisions"):
+        conn.execute(f"DELETE FROM {table}")
+    return conn.execute("UPDATE raw_items SET processed = 0").rowcount
+
+
+def _is_squad_list(findings, rules) -> bool:
+    if not findings:
+        return False
+    f = findings[0]
+    if f.status != "kader" or f.negated or f.speculative or not f.player_id:
+        return False
+    return len(findings) >= int(rules.thresholds.get("kader_list_min_players", 3))
+
+
+def _apply_squads(conn, item, findings, rules, now, decision_list):
+    """Kaderliste -> eine Vereinskarte pro Verein. Gibt die Befunde zurück, die
+    trotzdem eine eigene Karte bekommen (Rückkehrer, Spieler fremder Vereine)."""
+    min_players = int(rules.thresholds.get("kader_list_min_players", 3))
+    by_club: dict[str, list] = {}
+    for f in findings:
+        by_club.setdefault(f.club_id, []).append(f)
+    single = []
+    for club_id, group in by_club.items():
+        if len(group) < min_players:
+            single.extend(group)
+            continue
+        ids = [f.player_id for f in group]
+        returning = {p for p in ids if stories.is_returning(conn, p, rules)}
+        decision_list.append(stories.apply_squad(conn, item, club_id, ids, returning, rules, now))
+        single.extend(f for f in group if f.player_id in returning)
+    return single
+
+
 def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]:
     allowed = {s.id for s in sources if s.allowed}
     counts: dict[str, int] = {}
@@ -155,7 +198,10 @@ def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]
                 decision_list = [a.decision]
             else:
                 decision_list = []
-                for f in a.findings:
+                findings = a.findings
+                if _is_squad_list(findings, rules):
+                    findings = _apply_squads(conn, item, findings, rules, now, decision_list)
+                for f in findings:
                     who = index.players[f.player_id].name if f.player_id else "trainer"
                     decision_list.append(stories.apply(conn, item, f, rules, who, now))
         conn.execute("UPDATE raw_items SET processed = 1 WHERE id = ?", (item["id"],))
@@ -183,6 +229,12 @@ def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None =
         if fetch:
             collect_sources(conn, sources, rules, now)
             collect_fixtures(conn, sources, clubs, now)
+
+        if db.get_meta(conn, "processing_version") != PROCESSING_VERSION:
+            n = reset_processing(conn)
+            db.set_meta(conn, "processing_version", PROCESSING_VERSION)
+            log.info("Auswertung geändert (Version %s): %d Meldungen werden neu ausgewertet",
+                     PROCESSING_VERSION, n)
 
         counts = process(conn, index, rules, sources, now)
         archived = stories.archive_old(conn, rules, now)

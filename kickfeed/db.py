@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS stories (
 );
 CREATE INDEX IF NOT EXISTS idx_stories_key ON stories(story_key);
 
+-- Spieler einer Vereinskarte "Spieltagskader" (back = kommt aus Verletzung/Reha zurück)
+CREATE TABLE IF NOT EXISTS story_players (
+    story_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    back INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (story_id, player_id)
+);
+
 CREATE TABLE IF NOT EXISTS story_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     story_id TEXT NOT NULL,

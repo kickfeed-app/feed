@@ -26,6 +26,7 @@ CATEGORY_LABEL = {
     "sperre": "Sperre",
     "transfer": "Transfer",
     "trainer": "Trainer",
+    "kader": "Kader",
     "sonstiges": "Sonstiges",
 }
 NEGATED_LABEL = {
@@ -40,7 +41,12 @@ NEGATED_LABEL = {
 }
 
 
+SQUAD_LABEL = "Spieltagskader"
+
+
 def status_label(status: str, negated: bool, speculative: bool, rules: Rules) -> str:
+    if status == "kaderliste":
+        return SQUAD_LABEL
     if negated:
         label = NEGATED_LABEL.get(status, "Nicht: " + (rules.status(status).label if rules.status(status) else status))
     else:
@@ -127,6 +133,14 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
             }
             for e in events
         ]
+        squad = []
+        if st["status"] == "kaderliste":
+            rows = conn.execute("SELECT player_id, back FROM story_players WHERE story_id = ?", (sid,)).fetchall()
+            squad = sorted(
+                ({"name": players.get(r["player_id"], r["player_id"]), "returning": bool(r["back"])} for r in rows),
+                key=lambda x: (not x["returning"], x["name"].split()[-1]),
+            )
+            label = f"{SQUAD_LABEL} ({len(squad)} Spieler)"
         query = quote_plus(f"{who} {club.name if club else ''}".strip())
         updated = parse_iso(st["updated_at"])
         out.append(
@@ -143,7 +157,8 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 "color": club.color if club else "#888888",
                 "category": st["category"],
                 "category_label": CATEGORY_LABEL.get(st["category"], st["category"]),
-                "next_match": _next_match(conn, st["club_id"], club_map, now),
+                "next_match": "" if squad else _next_match(conn, st["club_id"], club_map, now),
+                "squad": squad,
                 "updated_iso": iso(updated),
                 "updated_rel": _relative(updated, now),
                 "history": history,

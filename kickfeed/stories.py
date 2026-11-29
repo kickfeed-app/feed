@@ -183,3 +183,92 @@ def archive_old(conn: sqlite3.Connection, rules: Rules, now: datetime) -> int:
     cutoff = iso(now - timedelta(days=days))
     cur = conn.execute("UPDATE stories SET archived = 1 WHERE archived = 0 AND updated_at < ?", (cutoff,))
     return cur.rowcount
+
+
+# ---------------------------------------------------------------------------
+# Kaderlisten: eine Meldung nennt viele Spieler "im Kader" -> eine Vereinskarte.
+# Einzelkarten gibt es nur für Rückkehrer (offene Verletzungs-/Reha-Story).
+# ---------------------------------------------------------------------------
+SQUAD_STATUS = "kaderliste"
+SQUAD_CATEGORY = "kader"
+SQUAD_SYMBOL = "→"
+
+
+def open_ladder(conn: sqlite3.Connection, player_id: str) -> str | None:
+    """Stufe der offenen Verfügbarkeits-Story eines Spielers (None = keine offene Story)."""
+    row = conn.execute(
+        """SELECT ladder_status FROM stories
+           WHERE story_key = ? AND closed = 0 AND archived = 0 ORDER BY updated_at DESC LIMIT 1""",
+        (f"spieler:{player_id}:verfuegbarkeit",),
+    ).fetchone()
+    return row["ladder_status"] if row else None
+
+
+def is_returning(conn: sqlite3.Connection, player_id: str, rules: Rules) -> bool:
+    lvl = open_ladder(conn, player_id)
+    return lvl is not None and lvl != rules.ladder_closed_at
+
+
+def _set_squad(conn, story_id: str, player_ids: list[str], returning: set[str]) -> None:
+    conn.execute("DELETE FROM story_players WHERE story_id = ?", (story_id,))
+    conn.executemany(
+        "INSERT INTO story_players(story_id, player_id, back) VALUES(?,?,?)",
+        [(story_id, p, int(p in returning)) for p in player_ids],
+    )
+
+
+def apply_squad(conn: sqlite3.Connection, item, club_id: str, player_ids: list[str],
+                returning: set[str], rules: Rules, now: datetime) -> str:
+    """Kaderliste eines Vereins: neu, Update (andere Spieler) oder Duplikat."""
+    pub = parse_iso(item["published_at"])
+    key = f"verein:{club_id}:{SQUAD_CATEGORY}"
+    why = f"Kaderliste mit {len(player_ids)} Spielern"
+    story = conn.execute(
+        "SELECT * FROM stories WHERE story_key = ? AND archived = 0 ORDER BY updated_at DESC LIMIT 1", (key,)
+    ).fetchone()
+
+    def log(decision, reason, sid):
+        conn.execute(
+            "INSERT INTO decisions(item_id, player_id, decision, reason, story_id, created_at) VALUES(?,?,?,?,?,?)",
+            (item["id"], None, decision, reason, sid, iso(now)),
+        )
+
+    if story is None:
+        base = f"{club_id}-kader-{pub:%Y%m%d}"
+        sid, n = base, 2
+        while conn.execute("SELECT 1 FROM stories WHERE id = ?", (sid,)).fetchone():
+            sid, n = f"{base}-{n}", n + 1
+        conn.execute(
+            """INSERT INTO stories(id, story_key, player_id, club_id, category, status, negated, speculative,
+                                   ladder_status, symbol, created_at, updated_at, last_info_at, closed, archived)
+               VALUES(?,?,NULL,?,?,?,0,0,NULL,?,?,?,?,0,0)""",
+            (sid, key, club_id, SQUAD_CATEGORY, SQUAD_STATUS, SQUAD_SYMBOL, iso(pub), iso(pub), iso(pub)),
+        )
+        conn.execute(
+            "INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id) VALUES(?,?,?,0,0,?,?)",
+            (sid, iso(pub), SQUAD_STATUS, SQUAD_SYMBOL, item["id"]),
+        )
+        _set_squad(conn, sid, player_ids, returning)
+        _add_source(conn, sid, item, now)
+        log("neu", why, sid)
+        return "neu"
+
+    sid = story["id"]
+    old = {r["player_id"] for r in conn.execute("SELECT player_id FROM story_players WHERE story_id = ?", (sid,))}
+    last_info = parse_iso(story["last_info_at"])
+    if set(player_ids) <= old:
+        _add_source(conn, sid, item, now)
+        log("duplikat", f"keine neuen Spieler; {why}", sid)
+        return "duplikat"
+    if pub < last_info - timedelta(hours=1):
+        log("aufgewaermt", f"älter als der aktuelle Kader; {why}", sid)
+        return "aufgewaermt"
+    conn.execute("UPDATE stories SET updated_at = ?, last_info_at = ? WHERE id = ?", (iso(pub), iso(pub), sid))
+    conn.execute(
+        "INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id) VALUES(?,?,?,0,0,?,?)",
+        (sid, iso(pub), SQUAD_STATUS, SQUAD_SYMBOL, item["id"]),
+    )
+    _set_squad(conn, sid, player_ids, returning)
+    _add_source(conn, sid, item, now)
+    log("update", why, sid)
+    return "update"
