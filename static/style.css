@@ -140,6 +140,8 @@ main { max-width: 680px; margin: 0 auto; padding: 12px 12px 24px; }
 .sym-small.sym-unclear { color: var(--unclear); background: none; }
 
 .next { margin: 8px 0 0 48px; font-size: 0.9375rem; }
+.detail { margin: 6px 0 0 48px; font-size: 0.9375rem; font-weight: 600; }
+.detail + .next { margin-top: 2px; }
 .meta { margin: 6px 0 0 48px; color: var(--muted); font-size: 0.875rem; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .meta button {
   font: inherit;

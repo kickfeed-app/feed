@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from . import details as details_mod
 from .config import Rules, StatusRule
 from .players import Index
 from .text import fold, words_before
@@ -24,6 +25,8 @@ class Finding:
     speculative: bool = False
     matched: str = ""           # das Wort, das den Status ausgelöst hat (nur intern)
     reasons: list[str] = field(default_factory=list)
+    label: str = ""             # spezifischeres Label ("Transfergerücht"), leer = Standard
+    detail: str = ""            # Detailzeile ("Muskelfaserriss · 3 Wochen")
 
 
 @dataclass
@@ -45,6 +48,8 @@ def _all_status_hits(text: str, rules: Rules) -> list[tuple[StatusRule, int, str
     """
     hits = []
     for status in rules.statuses:
+        if any(rx.search(text) for rx in status.ignore):     # z. B. Interview über alten Wechsel
+            continue
         for rx in status.patterns:
             for m in rx.finditer(text):
                 # Rückblick nur bei Hauptwörtern ("nach Kreuzbandriss"), nicht bei Verben ("muss nach ... operiert werden")
@@ -74,8 +79,13 @@ def _find_status(text: str, rules: Rules) -> tuple[StatusRule, int, str, bool] |
     return best[0], best[1], best[2], conflict
 
 
+_CLAUSE_END = re.compile(r"[.:!?;\n–]")
+
+
 def _is_negated(text: str, pos: int, rules: Rules) -> bool:
-    before = words_before(text, pos, rules.negation_window + 1)
+    # Nur im selben Satzteil: "Nach drei Spielen ohne Sieg: X fällt aus" ist keine Verneinung.
+    cut = max((m.end() for m in _CLAUSE_END.finditer(text, 0, pos)), default=0)
+    before = words_before(text[cut:pos], pos - cut, rules.negation_window + 1)
     joined = " ".join(before)
     for w in rules.negation_words:
         if " " in w:
@@ -124,6 +134,7 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
         if not clubs:
             return Analysis([], clubs, [], "unklar", f"{reasons[0]}, aber kein Verein erkannt")
         f = Finding(status.key, status.category, None, clubs[0], negated, speculative, matched, reasons)
+        _add_details(f, text, index, rules)
         return Analysis([f], clubs, [], "relevant", "; ".join(reasons))
 
     players, ambiguous = index.resolve_players(text, set(clubs))
@@ -134,6 +145,7 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
     if len(players) == 1:
         p = players[0]
         f = Finding(status.key, status.category, p.id, p.club_id, negated, speculative, matched, list(reasons))
+        _add_details(f, text, index, rules)
         return Analysis([f], clubs, ambiguous, "relevant", "; ".join(reasons))
 
     # Mehrere Spieler: Jeder bekommt den Status aus SEINEM Satz ("Weiser kehrt zurück,
@@ -144,6 +156,7 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
         part = _player_sentences(text, p, index)
         f = _finding_for(part, p, rules, title_question)
         if f:
+            _add_details(f, part, index, rules)
             findings.append(f)
         else:
             skipped.append(p.name)
@@ -193,3 +206,13 @@ def _finding_for(part: str, player, rules: Rules, title_question: bool) -> Findi
     if speculative:
         reasons.append(spec_reason)
     return Finding(status.key, status.category, player.id, player.club_id, negated, speculative, matched, reasons)
+
+
+def _add_details(f: Finding, text: str, index: Index, rules: Rules) -> None:
+    """Spezifischeres Label und Detailzeile (nicht bei verneinten Meldungen)."""
+    if f.negated:
+        return
+    dest = details_mod.transfer_destination(text, index, f.club_id) if f.category == "transfer" else ""
+    d = details_mod.extract(f.status, f.category, text, f.speculative, rules, destination=dest)
+    f.label, f.detail = d.label, d.detail
+

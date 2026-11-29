@@ -89,6 +89,32 @@ def _log(conn, item, f: Finding | None, decision: str, reason: str, story_id: st
     )
 
 
+def _event(conn, story_id: str, pub: datetime, f: Finding, symbol: str, item) -> None:
+    conn.execute(
+        """INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id, label, detail)
+           VALUES(?,?,?,?,?,?,?,?,?)""",
+        (story_id, iso(pub), f.status, int(f.negated), int(f.speculative), symbol, item["id"], f.label, f.detail),
+    )
+
+
+def _refresh_details(conn, story, f: Finding) -> None:
+    """Gleiche Info aus weiterer Quelle: fehlende Details ergänzen (ohne die Story hochzuschieben).
+
+    Beispiel: erst "fällt aus", später "fällt mit Muskelfaserriss drei Wochen aus".
+    """
+    if not f.detail or f.detail == story["detail"]:
+        return
+    old = story["detail"] or ""
+    if len(f.detail) > len(old):          # mehr Information gewinnt
+        conn.execute("UPDATE stories SET detail = ? WHERE id = ?", (f.detail, story["id"]))
+        conn.execute(
+            "UPDATE story_events SET detail = ? WHERE id = (SELECT MAX(id) FROM story_events WHERE story_id = ?)",
+            (f.detail, story["id"]),
+        )
+    if f.label and not story["label"]:
+        conn.execute("UPDATE stories SET label = ? WHERE id = ?", (f.label, story["id"]))
+
+
 def log_skip(conn, item, decision: str, reason: str, now: datetime) -> None:
     _log(conn, item, None, decision, reason, None, now)
 
@@ -130,15 +156,13 @@ def apply(conn: sqlite3.Connection, item, f: Finding, rules: Rules, who: str, no
         ladder = _new_ladder(f, prev_ladder, rules)
         conn.execute(
             """INSERT INTO stories(id, story_key, player_id, club_id, category, status, negated, speculative,
-                                   ladder_status, symbol, created_at, updated_at, last_info_at, closed, archived)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)""",
+                                   ladder_status, symbol, created_at, updated_at, last_info_at, closed, archived,
+                                   label, detail)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)""",
             (sid, key, f.player_id, f.club_id, f.category, f.status, int(f.negated), int(f.speculative),
-             ladder, symbol, iso(pub), iso(pub), iso(pub), int(_is_closing(f, rules))),
+             ladder, symbol, iso(pub), iso(pub), iso(pub), int(_is_closing(f, rules)), f.label, f.detail),
         )
-        conn.execute(
-            "INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id) VALUES(?,?,?,?,?,?,?)",
-            (sid, iso(pub), f.status, int(f.negated), int(f.speculative), symbol, item["id"]),
-        )
+        _event(conn, sid, pub, f, symbol, item)
         _add_source(conn, sid, item, now)
         _log(conn, item, f, "neu", why, sid, now)
         return "neu"
@@ -149,6 +173,7 @@ def apply(conn: sqlite3.Connection, item, f: Finding, rules: Rules, who: str, no
         _add_source(conn, story["id"], item, now)
         if pub > last_info:
             conn.execute("UPDATE stories SET last_info_at = ? WHERE id = ?", (iso(pub), story["id"]))
+        _refresh_details(conn, story, f)
         _log(conn, item, f, "duplikat", f"keine neuen Fakten; {why}", story["id"], now)
         return "duplikat"
 
@@ -159,20 +184,18 @@ def apply(conn: sqlite3.Connection, item, f: Finding, rules: Rules, who: str, no
     symbol = compute_symbol(f, story["ladder_status"], rules)
     if symbol is None:
         _add_source(conn, story["id"], item, now)
+        _refresh_details(conn, story, f)
         _log(conn, item, f, "duplikat", f"gleiche Stufe der Statusleiter; {why}", story["id"], now)
         return "duplikat"
 
     ladder = _new_ladder(f, story["ladder_status"], rules)
     conn.execute(
         """UPDATE stories SET status = ?, negated = ?, speculative = ?, ladder_status = ?, symbol = ?,
-                              updated_at = ?, last_info_at = ?, closed = ? WHERE id = ?""",
+                              updated_at = ?, last_info_at = ?, closed = ?, label = ?, detail = ? WHERE id = ?""",
         (f.status, int(f.negated), int(f.speculative), ladder, symbol, iso(pub), iso(pub),
-         int(_is_closing(f, rules)), story["id"]),
+         int(_is_closing(f, rules)), f.label, f.detail, story["id"]),
     )
-    conn.execute(
-        "INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id) VALUES(?,?,?,?,?,?,?)",
-        (story["id"], iso(pub), f.status, int(f.negated), int(f.speculative), symbol, item["id"]),
-    )
+    _event(conn, story["id"], pub, f, symbol, item)
     _add_source(conn, story["id"], item, now)
     _log(conn, item, f, "update", why, story["id"], now)
     return "update"

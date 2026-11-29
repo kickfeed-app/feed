@@ -44,15 +44,21 @@ NEGATED_LABEL = {
 SQUAD_LABEL = "Spieltagskader"
 
 
-def status_label(status: str, negated: bool, speculative: bool, rules: Rules) -> str:
+# Labels, die die Vermutung schon ausdrücken (kein zusätzliches "?")
+SPECULATIVE_LABELS = {"Transfergerücht"}
+
+
+def status_label(status: str, negated: bool, speculative: bool, rules: Rules, specific: str = "") -> str:
     if status == "kaderliste":
         return SQUAD_LABEL
     if negated:
         label = NEGATED_LABEL.get(status, "Nicht: " + (rules.status(status).label if rules.status(status) else status))
+    elif specific:
+        label = specific
     else:
         rule = rules.status(status)
         label = rule.label if rule else status
-    return label + "?" if speculative else label
+    return label + "?" if speculative and label not in SPECULATIVE_LABELS else label
 
 
 def _relative(dt: datetime, now: datetime) -> str:
@@ -120,8 +126,11 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
             who = club.name if club else ""
         symbol = ov.symbol.get(sid, st["symbol"])
         status_key = ov.status.get(sid, st["status"])
-        label = status_label(status_key, bool(st["negated"]) and sid not in ov.status,
-                             bool(st["speculative"]) and sid not in ov.status, rules)
+        corrected = sid in ov.status
+        label = status_label(status_key, bool(st["negated"]) and not corrected,
+                             bool(st["speculative"]) and not corrected, rules,
+                             "" if corrected else st["label"])
+        detail = "" if corrected else st["detail"]
 
         events = conn.execute("SELECT * FROM story_events WHERE story_id = ? ORDER BY at", (sid,)).fetchall()
         history = [
@@ -129,7 +138,8 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 "date": berlin_date(parse_iso(e["at"])),
                 "symbol": e["symbol"],
                 "cls": SYMBOL_CLASS.get(e["symbol"], "unclear"),
-                "label": status_label(e["status"], bool(e["negated"]), bool(e["speculative"]), rules),
+                "label": status_label(e["status"], bool(e["negated"]), bool(e["speculative"]), rules, e["label"])
+                         + (f" · {e['detail']}" if e["detail"] else ""),
             }
             for e in events
         ]
@@ -151,6 +161,7 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 "symbol_text": SYMBOL_TEXT.get(symbol, "unklar"),
                 "who": who,
                 "label": label,
+                "detail": detail,
                 "club_id": club.id if club else "",
                 "club": club.name if club else "",
                 "show_club": show_club,

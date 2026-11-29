@@ -44,11 +44,12 @@
         <span class="sym sym-{{ s.symbol_cls }}" role="img" aria-label="{{ s.symbol_text }}">{{ s.symbol }}</span>
         <h2><span class="who">{{ s.who }}</span> <span class="sep">·</span> <span class="status">{{ s.label }}</span>{% if s.show_club %} <span class="sep">·</span> <span class="club">{{ s.club }}</span>{% endif %}</h2>
       </div>
+      {% if s.detail %}<p class="detail">{{ s.detail }}</p>{% endif %}
       {% if s.next_match %}<p class="next">Nächstes Spiel: {{ s.next_match }}</p>{% endif %}
       <p class="meta">
         <time datetime="{{ s.updated_iso }}" class="rel">{{ s.updated_rel }}</time>
         <span class="dot">·</span>
-        <button class="share" data-id="{{ s.id }}" data-text="{{ s.who }} · {{ s.label }}{% if s.show_club %} · {{ s.club }}{% endif %}">Teilen</button>
+        <button class="share" data-id="{{ s.id }}" data-text="{{ s.who }} · {{ s.label }}{% if s.detail %} ({{ s.detail }}){% endif %}{% if s.show_club %} · {{ s.club }}{% endif %}">Teilen</button>
         <span class="admin-only"><span class="dot">·</span> <button class="copy-id" data-id="{{ s.id }}" title="Story-ID für korrekturen.yaml kopieren">✎ {{ s.id }}</button></span>
       </p>
       <div class="more">

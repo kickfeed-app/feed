@@ -53,6 +53,7 @@ class StatusRule:
     symbol_default: str
     patterns: list[re.Pattern]
     club_level: bool = False
+    ignore: list[re.Pattern] = field(default_factory=list)   # Kontext, in dem der Status NICHT zählt
 
 
 @dataclass
@@ -67,6 +68,7 @@ class Rules:
     thresholds: dict
     lookback_words: list[str] = field(default_factory=list)
     lookback_window: int = 2
+    details: dict = field(default_factory=dict)          # Rohdaten für details.py
 
     def status(self, key: str) -> StatusRule | None:
         for s in self.statuses:
@@ -120,6 +122,7 @@ def load_rules() -> Rules:
                 symbol_default=s.get("symbol_default", "?"),
                 patterns=[_compile(p) for p in s.get("patterns", [])],
                 club_level=bool(s.get("club_level", False)),
+                ignore=[_compile(p) for p in s.get("ignore_if", [])],
             )
         )
     neg = data.get("negations") or {}
@@ -136,6 +139,7 @@ def load_rules() -> Rules:
         thresholds=dict(data.get("thresholds") or {}),
         lookback_words=[w.lower() for w in look.get("words", [])],
         lookback_window=int(look.get("window_words", 2)),
+        details=dict(data.get("details") or {}),
     )
 
 

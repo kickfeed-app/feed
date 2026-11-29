@@ -177,6 +177,7 @@ statuses:
     symbol_default: "?"
     patterns:
       - "\\bwechselt\\b"
+      - "\\bwechseln\\b"
       - "\\bwechsel\\b"
       - "verpflichtet"
       - "\\btransfer"
@@ -185,6 +186,17 @@ statuses:
       - "unterschreibt"
       - "\\bsigns\\b"
       - "\\bjoins\\b"
+    # Rückblick statt Nachricht: Interviews und Erwähnungen alter Wechsel zählen nicht
+    # (z. B. "Gegnerinterview mit Ex-Werderaner X über seinen Wechsel").
+    ignore_if:
+      - "interview"
+      - "\\b(sein|seinen|seinem|seines|ihren|ihrem) wechsel"
+      - "\\b(nach|seit) (dem|seinem|ihrem) wechsel"
+      - "\\bex-"
+      - "\\behemalig"
+      - "\\bfrüher(e|en|er|es)?\\b"
+      - "alte(n|r|s)? (wirkungsstätte|liebe|heimat|kollegen|verein|klub)"
+      - "zurück an (die|der) alte"
 
   vertrag:
     label: "Vertrag verlängert"
@@ -262,3 +274,53 @@ thresholds:
   health_warn_hours: 48          # Quelle liefert so lange nichts -> Warnung
   max_item_age_days: 7           # ältere Meldungen beim Einsammeln ignorieren
   kader_list_min_players: 3      # so viele Spieler "im Kader" in einer Meldung = Kaderliste -> eine Vereinskarte
+
+# ---------------------------------------------------------------------------
+# Details: macht die Karte genauer ("Fällt aus · Muskelfaserriss · 3 Wochen").
+# Gesucht wird nur in den Sätzen, in denen der Spieler vorkommt.
+# Nur, was die Quelle öffentlich nennt; keine Vermutungen über Diagnosen.
+# ---------------------------------------------------------------------------
+details:
+  # Art der Verletzung/Erkrankung: Anzeige -> Muster
+  injuries:
+    Kreuzbandriss: ["kreuzbandriss", "kreuzband"]
+    Muskelfaserriss: ["muskelfaserriss", "faserriss"]
+    Muskelverletzung: ["muskelverletzung", "muskuläre probleme", "muskelprobleme"]
+    Zerrung: ["zerrung"]
+    Bänderriss: ["bänderriss", "bänderverletzung", "außenband", "innenband"]
+    Sehnenverletzung: ["sehnenriss", "achillessehne", "sehnenverletzung"]
+    Meniskus: ["meniskus"]
+    Knochenbruch: ["\\bbruch\\b", "gebrochen", "fraktur"]
+    Gehirnerschütterung: ["gehirnerschütterung"]
+    Knieprobleme: ["knieverletzung", "knieprobleme", "\\bknie\\b"]
+    Sprunggelenk: ["sprunggelenk", "knöchel", "syndesmose"]
+    Oberschenkelprobleme: ["oberschenkel"]
+    Wadenprobleme: ["wade\\b", "waden"]
+    Adduktorenprobleme: ["adduktoren"]
+    Leistenprobleme: ["leiste"]
+    Hüftprobleme: ["hüfte"]
+    Rückenprobleme: ["rücken"]
+    Schulterverletzung: ["schulter"]
+    Prellung: ["prellung"]
+    Infekt: ["\\binfekt", "grippe", "erkältung", "erkrankt", "krank\\b"]
+    Operation: ["operiert", "operation", "(?-i:\\bOP\\b)"]
+  # Grund einer Sperre: Anzeige -> Muster
+  suspensions:
+    Gelb-Rot: ["gelb-?rot"]
+    Rote Karte: ["rote karte", "(?-i:\\bRot\\b)", "platzverweis"]
+    Gelbsperre: ["gelbsperre", "fünfte gelbe", "5\\. gelbe", "gelb-sperre"]
+  # Dauer ohne Zahl: Anzeige -> Muster
+  durations:
+    Saison-Aus: ["saison-?aus", "rest der saison", "restliche saison"]
+    bis zur Winterpause: ["bis zur winterpause", "bis zum jahresende", "rest des jahres"]
+    mehrere Monate: ["monatelang", "mehrere monate", "einige monate"]
+    mehrere Wochen: ["wochenlang", "mehrere wochen", "einige wochen"]
+    wenige Tage: ["wenige tage", "einige tage"]
+  # Wörter direkt vor einer Zahl, bei denen die Zahl KEINE Ausfalldauer ist ("nach drei Spielen")
+  duration_skip_before: ["nach", "in", "seit", "vor", "den", "letzten", "ersten", "von"]
+  # Art des Transfers
+  transfer_loan: ["\\bleihe\\b", "ausgeliehen", "leihweise", "\\bloan\\b"]
+  # Trainer
+  coach_sacked: ["entlassen", "freigestellt", "beurlaubt", "trennt sich", "trennung", "\\bsacked\\b", "rauswurf", "aus für"]
+  coach_new: ["neuer trainer", "übernimmt", "new (head )?coach", "nachfolger", "stellt .{0,30} vor"]
+
