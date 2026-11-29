@@ -6,6 +6,7 @@ Keine Original-Überschriften, keine Teaser, keine Bilder.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import sqlite3
@@ -238,6 +239,14 @@ def health(conn, sources: list[Source], rules: Rules, now: datetime) -> list[dic
     return out
 
 
+def _asset_version() -> str:
+    """Kurzer Fingerabdruck von CSS/JS: neue Version -> Browser lädt sie neu statt aus dem Speicher."""
+    h = hashlib.sha1()
+    for name in ("style.css", "app.js"):
+        h.update((ROOT / "static" / name).read_bytes())
+    return h.hexdigest()[:10]
+
+
 COVERAGE_DAYS = 7
 USED_DECISIONS = ("neu", "update", "duplikat")
 
@@ -284,6 +293,7 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
         categories=present_cats,
         health=src_health,
         coverage=cov,
+        asset_v=_asset_version(),
         warnings=[h for h in src_health if not h["ok"]],
         generated_iso=iso(now),
         generated_txt=f"{berlin_date(now)} {berlin_short(now)}",
