@@ -238,9 +238,42 @@ def health(conn, sources: list[Source], rules: Rules, now: datetime) -> list[dic
     return out
 
 
+COVERAGE_DAYS = 7
+USED_DECISIONS = ("neu", "update", "duplikat")
+
+
+def coverage(conn, clubs: list[Club], sources: list[Source], now: datetime, days: int = COVERAGE_DAYS) -> dict:
+    """Abdeckung der letzten Tage (nur im Admin-Modus sichtbar): Karten pro Verein, Ertrag pro Quelle."""
+    cutoff = iso(now - timedelta(days=days))
+    by_club = []
+    for c in clubs:
+        cards = conn.execute("SELECT COUNT(*) FROM stories WHERE club_id = ? AND updated_at >= ?",
+                             (c.id, cutoff)).fetchone()[0]
+        updates = conn.execute(
+            """SELECT COUNT(*) FROM story_events e JOIN stories s ON s.id = e.story_id
+               WHERE s.club_id = ? AND e.at >= ?""", (c.id, cutoff)).fetchone()[0]
+        by_club.append({"name": c.name, "cards": cards, "updates": updates})
+    by_club.sort(key=lambda r: (r["cards"], r["updates"], r["name"]))
+    by_source = []
+    for src in sources:
+        if not src.allowed or src.type in ("suchlink", "openligadb"):
+            continue
+        items = conn.execute("SELECT COUNT(*) FROM raw_items WHERE source_id = ? AND published_at >= ?",
+                             (src.id, cutoff)).fetchone()[0]
+        used = conn.execute(
+            f"""SELECT COUNT(DISTINCT d.item_id) FROM decisions d JOIN raw_items r ON r.id = d.item_id
+                WHERE r.source_id = ? AND r.published_at >= ?
+                  AND d.decision IN ({",".join("?" * len(USED_DECISIONS))})""",
+            (src.id, cutoff, *USED_DECISIONS)).fetchone()[0]
+        by_source.append({"name": src.name, "count": items, "used": used})
+    by_source.sort(key=lambda r: (-r["used"], -r["count"], r["name"]))
+    return {"days": days, "clubs": by_club, "sources": by_source}
+
+
 def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path, demo: bool = False) -> Path:
     stories = collect(conn, clubs, sources, rules, ov, players, now)
     src_health = health(conn, sources, rules, now)
+    cov = coverage(conn, clubs, sources, now)
     present_clubs = [c for c in clubs if any(s["club_id"] == c.id for s in stories)]
     present_cats = [(k, v) for k, v in CATEGORY_LABEL.items() if any(s["category"] == k for s in stories)]
 
@@ -250,6 +283,7 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
         clubs=present_clubs,
         categories=present_cats,
         health=src_health,
+        coverage=cov,
         warnings=[h for h in src_health if not h["ok"]],
         generated_iso=iso(now),
         generated_txt=f"{berlin_date(now)} {berlin_short(now)}",

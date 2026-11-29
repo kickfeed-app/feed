@@ -71,3 +71,15 @@ def test_negated_label(rules):
     assert site.status_label("mannschaftstraining", True, False, rules) == "Nicht im Mannschaftstraining"
     assert site.status_label("ausfall", True, False, rules) == "Entwarnung"
     assert site.status_label("kader", False, True, rules) == "Im Kader?"
+
+
+def test_coverage_counts(conn, index, rules, clubs, players, tmp_path):
+    setup(conn, index, rules)
+    cov = site.coverage(conn, clubs, config.load_sources(), NOW)
+    fcb = next(r for r in cov["clubs"] if r["name"] == "FC Bayern")
+    assert fcb["cards"] == 1 and fcb["updates"] == 1
+    assert cov["clubs"][0]["cards"] == 0                  # Vereine ohne Karten stehen oben
+    s1 = next(r for r in cov["sources"] if r["name"] == "Sport1")
+    assert s1["count"] == 1 and s1["used"] == 1
+    html, _ = render(conn, clubs, rules, tmp_path, players)
+    assert "Abdeckung (letzte 7 Tage)" in html and "built-in method" not in html

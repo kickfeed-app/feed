@@ -91,6 +91,26 @@
       (↑ gut · ↓ schlecht · → neutral · ? unklar). Die Seite hat keine offizielle Verbindung zu Kickbase,
       der Bundesliga oder den Vereinen. Angezeigt werden eigene Zusammenfassungen mit Link zur Quelle.</p>
     <p>Spielplan: OpenLigaDB.</p>
+    <details class="stats admin-block">
+      <summary>Abdeckung (letzte {{ coverage.days }} Tage)</summary>
+      <p class="stats-note">Nur im Admin-Modus sichtbar. Karten = Meldungen im Feed, Updates = alle Einträge im Verlauf.</p>
+      <table>
+        <thead><tr><th>Verein</th><th>Karten</th><th>Updates</th></tr></thead>
+        <tbody>
+        {% for r in coverage.clubs %}
+          <tr class="{{ 'zero' if r.cards == 0 else '' }}"><td>{{ r.name }}</td><td>{{ r.cards }}</td><td>{{ r.updates }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>Quelle</th><th>Meldungen</th><th>davon genutzt</th></tr></thead>
+        <tbody>
+        {% for r in coverage.sources %}
+          <tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.used }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
     <details class="health">
       <summary>Status der Quellen</summary>
       <ul>
