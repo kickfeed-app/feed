@@ -39,7 +39,8 @@ def _robots_for(url: str) -> urllib.robotparser.RobotFileParser | None:
     return _robots[host]
 
 
-def get(url: str, *, params: dict | None = None, check_robots: bool = True, retries: int = 1) -> requests.Response:
+def get(url: str, *, params: dict | None = None, check_robots: bool = True, retries: int = 1,
+        timeout: float = TIMEOUT) -> requests.Response:
     if check_robots:
         rp = _robots_for(url)
         if rp is not None and not rp.can_fetch(USER_AGENT, url):
@@ -47,7 +48,7 @@ def get(url: str, *, params: dict | None = None, check_robots: bool = True, retr
     last_exc: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            resp = _session.get(url, params=params, timeout=TIMEOUT)
+            resp = _session.get(url, params=params, timeout=timeout)
             resp.raise_for_status()
             return resp
         except requests.RequestException as exc:   # ein zweiter Versuch, dann aufgeben

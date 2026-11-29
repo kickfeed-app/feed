@@ -73,15 +73,17 @@ def load_players(conn) -> list[Player]:
 # ---------------------------------------------------------------------------
 def _health(conn, source_id: str, now: datetime, ok: bool, items: int = 0, new: int = 0, error: str = "") -> None:
     conn.execute(
-        """INSERT INTO source_health(source_id, last_attempt, last_success, last_items, last_new_items, last_error)
-           VALUES(?, ?, ?, ?, ?, ?)
+        """INSERT INTO source_health(source_id, last_attempt, last_success, last_items, last_new_items, last_error,
+                                    first_attempt)
+           VALUES(?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(source_id) DO UPDATE SET
+             first_attempt = COALESCE(source_health.first_attempt, excluded.first_attempt),
              last_attempt = excluded.last_attempt,
              last_success = COALESCE(excluded.last_success, source_health.last_success),
              last_items = excluded.last_items,
              last_new_items = excluded.last_new_items,
              last_error = excluded.last_error""",
-        (source_id, iso(now), iso(now) if ok else None, items, new, error[:200]),
+        (source_id, iso(now), iso(now) if ok else None, items, new, error[:200], iso(now)),
     )
 
 

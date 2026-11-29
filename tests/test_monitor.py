@@ -38,3 +38,19 @@ def test_no_duplicate_and_closes_when_back():
 def test_without_token_does_nothing(monkeypatch, tmp_path):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     assert monitor.run(tmp_path / "x.db") == {}
+
+
+def test_new_source_warns_only_after_grace_period(tmp_path):
+    from datetime import timedelta
+    from kickfeed import config, db, site
+    from kickfeed.pipeline import _health
+    from .conftest import NOW
+    conn = db.connect(tmp_path / "h.db")
+    _health(conn, "web_hsv", NOW, False, error="Timeout")
+    rules = config.load_rules()
+    hsv = [h for h in site.health(conn, config.load_sources(), rules, NOW) if h["name"].startswith("Hamburger")][0]
+    assert hsv["ok"]
+    _health(conn, "web_hsv", NOW + timedelta(hours=50), False, error="Timeout")
+    later = [h for h in site.health(conn, config.load_sources(), rules, NOW + timedelta(hours=50))
+             if h["name"].startswith("Hamburger")][0]
+    assert not later["ok"]

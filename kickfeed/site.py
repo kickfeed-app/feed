@@ -221,7 +221,12 @@ def health(conn, sources: list[Source], rules: Rules, now: datetime) -> list[dic
             continue
         r = rows.get(s.id)
         last_ok = parse_iso(r["last_success"]) if r and r["last_success"] else None
-        stale = last_ok is None or now - last_ok > warn_after
+        if last_ok is not None:
+            stale = now - last_ok > warn_after
+        else:
+            # Neue Quelle, die noch nie geliefert hat: erst nach der Warnfrist melden
+            first = r["first_attempt"] if r and "first_attempt" in r.keys() else None
+            stale = bool(first) and now - parse_iso(first) > warn_after
         out.append(
             {
                 "name": s.name,

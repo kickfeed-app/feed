@@ -24,6 +24,7 @@ sources:
     club: fcb
     details: true
     details_per_run: 10
+    timeout: 45               # Seite antwortete beim ersten Lauf nicht innerhalb von 20 Sekunden
     status: erlaubt
     notes: "Google-News-Sitemap mit Titel und Datum. robots.txt und Impressum ohne Vorbehalt."
 
@@ -64,8 +65,8 @@ sources:
     url_pattern: "/aktuelles/news/[^/]+"
     club: tsg
     max_new_per_run: 8
-    status: erlaubt
-    notes: "Versuchsweise: Sitemap war für Claudes Lesewerkzeug nicht abrufbar, URL-Muster noch unbestätigt."
+    status: gesperrt
+    notes: "29.11.2026: Seite blockiert unseren Abruf (403 Forbidden). Wird respektiert, nicht umgangen."
 
   # Noch nicht angeschlossen (Stand 29.11.2026):
   # BVB: Sitemap per robots.txt gesperrt. Eintracht: /news/detail/ per robots.txt gesperrt.

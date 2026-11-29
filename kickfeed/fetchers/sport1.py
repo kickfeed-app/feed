@@ -48,5 +48,5 @@ def parse(xml_text: str, source_id: str, url_filter: str = "", club_id: str | No
 
 
 def fetch(source) -> list[RawItem]:
-    resp = http.get(source.raw["url"])
+    resp = http.get(source.raw["url"], timeout=float(source.raw.get("timeout", http.TIMEOUT)))
     return parse(resp.text, source.id, source.raw.get("url_filter", ""), source.raw.get("club"))

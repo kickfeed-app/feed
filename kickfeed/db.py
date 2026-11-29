@@ -165,6 +165,7 @@ def connect(path: str | Path) -> sqlite3.Connection:
 ADDED_COLUMNS = {
     "stories": {"label": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
     "story_events": {"label": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
+    "source_health": {"first_attempt": "TEXT"},
 }
 
 
