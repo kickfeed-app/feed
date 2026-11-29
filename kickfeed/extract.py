@@ -38,6 +38,8 @@ class Analysis:
     reason: str
 
 
+# Verletzungs-Status: Rückblick ("nach Kreuzbandriss") und Widerspruch zu Fortschritt gelten für alle
+INJURY_STATUSES = {"ausfall", "verletzt", "verletzt_ausgewechselt"}
 POSITIVE_LADDER = {"reha", "lauftraining", "mannschaftstraining", "kader"}
 
 
@@ -53,7 +55,7 @@ def _all_status_hits(text: str, rules: Rules) -> list[tuple[StatusRule, int, str
         for rx in status.patterns:
             for m in rx.finditer(text):
                 # Rückblick nur bei Hauptwörtern ("nach Kreuzbandriss"), nicht bei Verben ("muss nach ... operiert werden")
-                if status.key == "ausfall" and m.group(0)[:1].isupper():
+                if status.key in INJURY_STATUSES and m.group(0)[:1].isupper():
                     before = words_before(text, m.start(), rules.lookback_window)
                     if any(w in rules.lookback_words for w in before):
                         continue
@@ -74,7 +76,7 @@ def _find_status(text: str, rules: Rules) -> tuple[StatusRule, int, str, bool] |
     conflict = False
     if best[0].key in POSITIVE_LADDER:
         for status, pos, _m in hits[1:]:
-            if status.key == "ausfall" and not _is_negated(text, pos, rules):
+            if status.key in INJURY_STATUSES and not _is_negated(text, pos, rules):
                 conflict = True
     return best[0], best[1], best[2], conflict
 

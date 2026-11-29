@@ -54,6 +54,7 @@ class StatusRule:
     patterns: list[re.Pattern]
     club_level: bool = False
     ignore: list[re.Pattern] = field(default_factory=list)   # Kontext, in dem der Status NICHT zählt
+    duplicate_if_story_in: list[str] = field(default_factory=list)  # bringt nichts Neues, wenn Story schon so steht
 
 
 @dataclass
@@ -124,6 +125,7 @@ def load_rules() -> Rules:
                 patterns=[_compile(p) for p in s.get("patterns", [])],
                 club_level=bool(s.get("club_level", False)),
                 ignore=[_compile(p) for p in s.get("ignore_if", [])],
+                duplicate_if_story_in=list(s.get("duplicate_if_story_in", [])),
             )
         )
     neg = data.get("negations") or {}

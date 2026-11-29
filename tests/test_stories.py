@@ -94,3 +94,20 @@ def test_speculation_does_not_downgrade_confirmed_suspension(conn, index, rules)
     assert feed(conn, index, rules, "FC Bayern: Welche Sperre Tom Keller jetzt droht", 18) == "duplikat"
     s = story(conn, "fcb-tom-keller")
     assert s["symbol"] == "↓" and not s["speculative"] and s["status"] == "sperre"
+
+
+def test_general_injury_is_verletzt_not_absence(conn, index, rules):
+    from kickfeed.extract import analyze
+    assert analyze("Tom Keller hat sich verletzt", "", index, rules).findings[0].status == "verletzt"
+    assert analyze("Tom Keller fällt verletzt aus", "", index, rules).findings[0].status == "ausfall"
+    assert analyze("Tom Keller: Muskelfaserriss!", "", index, rules).findings[0].status == "ausfall"
+
+
+def test_injured_sub_then_general_injury_is_duplicate(conn, index, rules):
+    # Korrektur #5: erst "verletzt ausgewechselt", dann Artikel "hat sich verletzt" -> nichts Neues
+    assert feed(conn, index, rules, "Tom Keller muss verletzt ausgewechselt werden", 5) == "neu"
+    assert feed(conn, index, rules, "Nächster Schock: Tom Keller hat sich verletzt", 4) == "duplikat"
+    s = story(conn, "fcb-tom-keller")
+    assert s["status"] == "verletzt_ausgewechselt"
+    assert feed(conn, index, rules, "Tom Keller fällt zwei Wochen aus", 2) == "update"
+    assert story(conn, "fcb-tom-keller")["status"] == "ausfall"

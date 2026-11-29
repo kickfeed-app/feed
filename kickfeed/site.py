@@ -40,6 +40,8 @@ NEGATED_LABEL = {
     "ausfall": "Entwarnung",
     "sperre": "Nicht gesperrt",
     "fraglich": "Einsatz nicht gefährdet",
+    "verletzt": "Nicht verletzt",
+    "verletzt_ausgewechselt": "Entwarnung",
 }
 
 

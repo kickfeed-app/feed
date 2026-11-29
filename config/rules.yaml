@@ -151,8 +151,6 @@ statuses:
       - "\\bausfallen\\b"
       - "\\bverzichten\\b"
       - "\\bfehlt\\b"
-      - "\\bverletzt"
-      - "verletzung"
       - "kreuzbandriss"
       - "muskelfaserriss"
       - "faserriss"
@@ -176,10 +174,21 @@ statuses:
       - "comeback (verschoben|verzögert|platzt|geplatzt)"
       - "ruled out"
       - "sidelined"
-      - "\\binjur"
       - "surgery"
       - "will miss"
       - "to miss\\b"
+  # Allgemeine Verletzungsmeldung ohne Bestätigung, dass er ausfällt ("hat sich verletzt").
+  # Steht schon "Verletzt ausgewechselt" oder "Fällt aus" fest, bringt das nichts Neues (Duplikat).
+  verletzt:
+    label: "Verletzt"
+    category: verfuegbarkeit
+    symbol_default: "↓"
+    duplicate_if_story_in: [verletzt_ausgewechselt, ausfall]
+    patterns:
+      - "\\bverletzt"
+      - "verletzung"
+      - "\\binjur"
+
 
   trainerwechsel:
     label: "Trainerwechsel"

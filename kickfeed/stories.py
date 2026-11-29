@@ -18,7 +18,7 @@ from .extract import POSITIVE_LADDER, Finding
 from .text import slug
 from .timeutil import iso, parse_iso
 
-NEGATIVE = {"ausfall", "sperre", "fraglich"}
+NEGATIVE = {"ausfall", "sperre", "fraglich", "verletzt", "verletzt_ausgewechselt"}
 
 
 def story_key(f: Finding) -> str:
@@ -134,10 +134,11 @@ def apply(conn: sqlite3.Connection, item, f: Finding, rules: Rules, who: str, no
     ).fetchone()
     prev_ladder = last_any["ladder_status"] if last_any else None
 
-    same_state = bool(story) and (
-        story["status"] == f.status
-        and bool(story["negated"]) == f.negated
-        and bool(story["speculative"]) == f.speculative
+    rule = rules.status(f.status)
+    same_state = bool(story) and bool(story["negated"]) == f.negated and (
+        (story["status"] == f.status and bool(story["speculative"]) == f.speculative)
+        # allgemeines "verletzt", wenn schon "Verletzt ausgewechselt"/"Fällt aus" bekannt ist: nichts Neues
+        or (not f.negated and rule is not None and story["status"] in rule.duplicate_if_story_in)
     )
 
     # Vermutung zum selben Status wie ein bestätigter Stand ("Welche Sperre Kimmich jetzt droht"
