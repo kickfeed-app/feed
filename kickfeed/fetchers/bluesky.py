@@ -9,6 +9,19 @@ from . import RawItem, http
 from ..timeutil import iso, parse_iso
 
 API = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed"
+ALT_MARK = "[Bildbeschreibung]"     # trennt den Posttext von Bildbeschreibungen im gespeicherten Text
+
+
+def image_alts(post: dict) -> list[str]:
+    """Bildbeschreibungen (Alt-Texte) eines Posts, auch bei Bild + Zitat."""
+    alts = []
+    for embed in (post.get("embed") or {}, ((post.get("record") or {}).get("embed") or {})):
+        images = embed.get("images") or ((embed.get("media") or {}).get("images")) or []
+        for img in images:
+            alt = (img.get("alt") or "").strip()
+            if alt and alt not in alts:
+                alts.append(alt)
+    return alts
 
 
 def parse(data: dict, source_id: str, handle: str, club_id: str | None) -> list[RawItem]:
@@ -29,7 +42,10 @@ def parse(data: dict, source_id: str, handle: str, club_id: str | None) -> list[
         rkey = uri.rsplit("/", 1)[-1]
         url = f"https://bsky.app/profile/{handle}/post/{rkey}"
         first_line = text.splitlines()[0]
-        items.append(RawItem(source_id, uri, url, first_line, text, iso(parse_iso(created)), club_id))
+        body = text
+        for alt in image_alts(post):                 # z. B. Aufstellungsgrafik mit allen Namen
+            body += f"\n\n{ALT_MARK} {alt}"
+        items.append(RawItem(source_id, uri, url, first_line, body, iso(parse_iso(created)), club_id))
     return items
 
 

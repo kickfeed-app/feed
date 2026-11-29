@@ -144,6 +144,16 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
 
     if len(players) == 1:
         p = players[0]
+        if body.strip():
+            # Mit Kurzbeschreibung: Überschrift + nur die Sätze, in denen der Spieler vorkommt
+            focus = f"{title}\n{_player_sentences(body, p, index)}".strip()
+            title_question = rules.question_mark_is_speculation and title.strip().endswith("?")
+            f = _finding_for(focus, p, rules, title_question)
+            if not f:
+                return Analysis([], clubs, ambiguous, "unklar",
+                                f"{reasons[0]}, aber nicht im Zusammenhang mit {p.name}")
+            _add_details(f, focus, index, rules)
+            return Analysis([f], clubs, ambiguous, "relevant", "; ".join(f.reasons))
         f = Finding(status.key, status.category, p.id, p.club_id, negated, speculative, matched, list(reasons))
         _add_details(f, text, index, rules)
         return Analysis([f], clubs, ambiguous, "relevant", "; ".join(reasons))

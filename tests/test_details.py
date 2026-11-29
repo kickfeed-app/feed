@@ -70,3 +70,15 @@ def test_duration_function(rules):
     assert details.duration("fällt eine Woche aus", rules) == "1 Woche"
     assert details.duration("für zwei Spiele gesperrt", rules) == "2 Spiele"
     assert details.duration("in zwei Wochen wieder dabei", rules) == ""
+
+
+def test_description_adds_details(index, rules):
+    f = one(index, rules, "Bayern muss auf Tom Keller verzichten",
+            "Tom Keller hat sich einen Muskelfaserriss zugezogen und fällt drei Wochen aus.")
+    assert f.status == "ausfall" and f.detail == "Muskelfaserriss · 3 Wochen"
+
+
+def test_description_sentence_about_someone_else_is_ignored(index, rules):
+    a = analyze("Lukas Brandt trifft beim Sieg", "Trainer Müller lobte das Team. Ein Ersatzspieler fällt verletzt aus.",
+                index, rules, "svw")
+    assert a.decision != "relevant"

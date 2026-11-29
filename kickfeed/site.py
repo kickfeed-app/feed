@@ -41,6 +41,7 @@ NEGATED_LABEL = {
 
 
 SQUAD_LABEL = "Spieltagskader"
+SQUAD_LABELS = {"kaderliste": SQUAD_LABEL, "startelf": "Startelf"}
 
 
 # Labels, die die Vermutung schon ausdrücken (kein zusätzliches "?")
@@ -48,8 +49,8 @@ SPECULATIVE_LABELS = {"Transfergerücht"}
 
 
 def status_label(status: str, negated: bool, speculative: bool, rules: Rules, specific: str = "") -> str:
-    if status == "kaderliste":
-        return SQUAD_LABEL
+    if status in SQUAD_LABELS:
+        return SQUAD_LABELS[status]
     if negated:
         label = NEGATED_LABEL.get(status, "Nicht: " + (rules.status(status).label if rules.status(status) else status))
     elif specific:
@@ -74,7 +75,7 @@ def _relative(dt: datetime, now: datetime) -> str:
 
 # Status, die sich auf ein bestimmtes Spiel beziehen ("fraglich fürs Wochenende").
 # Sie gelten für das erste Spiel nach der Meldung; danach sind sie überholt.
-MATCH_BOUND = {"fraglich", "kader", "kaderliste"}
+MATCH_BOUND = {"fraglich", "kader", "kaderliste", "startelf"}
 PAST_MATCH_VISIBLE = timedelta(hours=48)     # so lange bleibt eine überholte Karte (ausgegraut) sichtbar
 
 
@@ -174,13 +175,13 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
         if hide:
             continue
         squad = []
-        if st["status"] == "kaderliste":
+        if st["status"] in SQUAD_LABELS:
             rows = conn.execute("SELECT player_id, back FROM story_players WHERE story_id = ?", (sid,)).fetchall()
             squad = sorted(
                 ({"name": players.get(r["player_id"], r["player_id"]), "returning": bool(r["back"])} for r in rows),
                 key=lambda x: (not x["returning"], x["name"].split()[-1]),
             )
-            label = f"{SQUAD_LABEL} ({len(squad)} Spieler)"
+            label = SQUAD_LABELS[st["status"]] if st["status"] == "startelf" else f"{SQUAD_LABEL} ({len(squad)} Spieler)"
         updated = parse_iso(st["updated_at"])
         out.append(
             {
@@ -201,6 +202,7 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 "match_text": match_text,
                 "past": past,
                 "squad": squad,
+                "squad_title": "Aufstellung" if st["status"] == "startelf" else "Kader",
                 "updated_iso": iso(updated),
                 "updated_rel": _relative(updated, now),
                 "history": history,

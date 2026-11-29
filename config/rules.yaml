@@ -324,3 +324,14 @@ details:
   coach_sacked: ["entlassen", "freigestellt", "beurlaubt", "trennt sich", "trennung", "\\bsacked\\b", "rauswurf", "aus für"]
   coach_new: ["neuer trainer", "übernimmt", "new (head )?coach", "nachfolger", "stellt .{0,30} vor"]
 
+# ---------------------------------------------------------------------------
+# Startelf: Vereins-Posts mit der Aufstellung (meist als Grafik mit Bildbeschreibung).
+# Daraus wird eine Vereinskarte "Startelf" mit den Namen (gilt für das nächste Spiel).
+# ---------------------------------------------------------------------------
+lineup:
+  patterns: ["startelf", "startaufstellung", "aufstellung", "so starten wir", "unsere elf", "die elf für",
+             "line-?up", "starting (xi|eleven)"]
+  # Ab hier stehen Ersatzspieler, nicht die Startelf
+  bench_markers: ["ersatzbank", "auf der bank", "\\bbank\\b", "ersatz:", "reservebank", "\\bbench\\b", "\\bsubs\\b", "einwechselspieler"]
+  min_players: 7           # so viele Spieler des Vereins müssen erkannt werden
+

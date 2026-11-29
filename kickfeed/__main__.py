@@ -3,6 +3,7 @@
   python -m kickfeed build    # nur Website neu bauen (ohne Abruf), z. B. nach einer Korrektur
   python -m kickfeed squads   # Spielerliste sofort neu laden
   python -m kickfeed demo     # Vorschau mit erfundenen Beispieldaten
+  python -m kickfeed monitor  # Quellenausfälle als GitHub-Issue melden (im Workflow)
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import logging
 import os
 from pathlib import Path
 
-from . import config, db, demo, pipeline
+from . import config, db, demo, monitor, pipeline
 from .timeutil import now_utc
 
 DB_PATH = Path(os.environ.get("KICKFEED_DB", config.ROOT / "data" / "kickfeed.db"))
@@ -22,7 +23,7 @@ OUT_DIR = Path(os.environ.get("KICKFEED_OUT", config.ROOT / "site"))
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="kickfeed")
-    parser.add_argument("command", choices=["run", "build", "squads", "demo"])
+    parser.add_argument("command", choices=["run", "build", "squads", "demo", "monitor"])
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -36,6 +37,8 @@ def main() -> None:
         conn.commit()
         result = {"spieler": conn.execute("SELECT COUNT(*) FROM players").fetchone()[0]}
         conn.close()
+    elif args.command == "monitor":
+        result = monitor.run(DB_PATH)
     else:
         result = demo.build(OUT_DIR, config.ROOT / "data" / "demo.db")
     print(json.dumps(result, ensure_ascii=False, indent=1))

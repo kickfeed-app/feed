@@ -1,6 +1,7 @@
-"""Sport1: Google-News-Sitemap. Liefert pro Artikel URL, Überschrift und Veröffentlichungszeit.
+"""Google-News-Sitemaps (Sport1, FC Bayern). Liefern pro Artikel URL, Überschrift und Zeit.
 
-Wir lesen nur Überschrift + Link. Angezeigt wird beides nie, nur die eigene Faktenzeile.
+Mit `details: true` in sources.yaml wird für neue Artikel zusätzlich die Kurzbeschreibung
+der Artikelseite gelesen (fetchers/article.py). Angezeigt wird davon nie etwas.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ def normalize_url(url: str) -> str:
     return url
 
 
-def parse(xml_text: str, source_id: str, url_filter: str = "") -> list[RawItem]:
+def parse(xml_text: str, source_id: str, url_filter: str = "", club_id: str | None = None) -> list[RawItem]:
     root = ET.fromstring(xml_text)
     items: list[RawItem] = []
     seen: set[str] = set()
@@ -42,10 +43,10 @@ def parse(xml_text: str, source_id: str, url_filter: str = "") -> list[RawItem]:
         date = (url_el.findtext("news:news/news:publication_date", default="", namespaces=NS) or "").strip()
         if not title or not date:
             continue
-        items.append(RawItem(source_id, loc, loc, title, "", iso(parse_iso(date))))
+        items.append(RawItem(source_id, loc, loc, title, "", iso(parse_iso(date)), club_id))
     return items
 
 
 def fetch(source) -> list[RawItem]:
     resp = http.get(source.raw["url"])
-    return parse(resp.text, source.id, source.raw.get("url_filter", ""))
+    return parse(resp.text, source.id, source.raw.get("url_filter", ""), source.raw.get("club"))

@@ -55,7 +55,7 @@
       <div class="more">
         {% if s.squad %}
         <details>
-          <summary>Kader</summary>
+          <summary>{{ s.squad_title }}</summary>
           <ul class="squad">
             {% for p in s.squad %}
               <li>{% if p.returning %}<span class="sym-small sym-up">↑</span> {% endif %}{{ p.name }}{% if p.returning %} <span class="back">zurück</span>{% endif %}</li>

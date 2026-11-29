@@ -249,12 +249,15 @@ def _set_squad(conn, story_id: str, player_ids: list[str], returning: set[str]) 
     )
 
 
+LINEUP_STATUS = "startelf"
+
+
 def apply_squad(conn: sqlite3.Connection, item, club_id: str, player_ids: list[str],
-                returning: set[str], rules: Rules, now: datetime) -> str:
-    """Kaderliste eines Vereins: neu, Update (andere Spieler) oder Duplikat."""
+                returning: set[str], rules: Rules, now: datetime, kind: str = SQUAD_STATUS) -> str:
+    """Kaderliste oder Startelf eines Vereins: neu, Update (andere Spieler) oder Duplikat."""
     pub = parse_iso(item["published_at"])
-    key = f"verein:{club_id}:{SQUAD_CATEGORY}"
-    why = f"Kaderliste mit {len(player_ids)} Spielern"
+    key = f"verein:{club_id}:{kind}"
+    why = f"{'Startelf' if kind == LINEUP_STATUS else 'Kaderliste'} mit {len(player_ids)} Spielern"
     story = conn.execute(
         "SELECT * FROM stories WHERE story_key = ? AND archived = 0 ORDER BY updated_at DESC LIMIT 1", (key,)
     ).fetchone()
@@ -266,7 +269,7 @@ def apply_squad(conn: sqlite3.Connection, item, club_id: str, player_ids: list[s
         )
 
     if story is None:
-        base = f"{club_id}-kader-{pub:%Y%m%d}"
+        base = f"{club_id}-{'startelf' if kind == LINEUP_STATUS else 'kader'}-{pub:%Y%m%d}"
         sid, n = base, 2
         while conn.execute("SELECT 1 FROM stories WHERE id = ?", (sid,)).fetchone():
             sid, n = f"{base}-{n}", n + 1
@@ -274,11 +277,11 @@ def apply_squad(conn: sqlite3.Connection, item, club_id: str, player_ids: list[s
             """INSERT INTO stories(id, story_key, player_id, club_id, category, status, negated, speculative,
                                    ladder_status, symbol, created_at, updated_at, last_info_at, closed, archived)
                VALUES(?,?,NULL,?,?,?,0,0,NULL,?,?,?,?,0,0)""",
-            (sid, key, club_id, SQUAD_CATEGORY, SQUAD_STATUS, SQUAD_SYMBOL, iso(pub), iso(pub), iso(pub)),
+            (sid, key, club_id, SQUAD_CATEGORY, kind, SQUAD_SYMBOL, iso(pub), iso(pub), iso(pub)),
         )
         conn.execute(
             "INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id) VALUES(?,?,?,0,0,?,?)",
-            (sid, iso(pub), SQUAD_STATUS, SQUAD_SYMBOL, item["id"]),
+            (sid, iso(pub), kind, SQUAD_SYMBOL, item["id"]),
         )
         _set_squad(conn, sid, player_ids, returning)
         _add_source(conn, sid, item, now)
@@ -298,7 +301,7 @@ def apply_squad(conn: sqlite3.Connection, item, club_id: str, player_ids: list[s
     conn.execute("UPDATE stories SET updated_at = ?, last_info_at = ? WHERE id = ?", (iso(pub), iso(pub), sid))
     conn.execute(
         "INSERT INTO story_events(story_id, at, status, negated, speculative, symbol, item_id) VALUES(?,?,?,0,0,?,?)",
-        (sid, iso(pub), SQUAD_STATUS, SQUAD_SYMBOL, item["id"]),
+        (sid, iso(pub), kind, SQUAD_SYMBOL, item["id"]),
     )
     _set_squad(conn, sid, player_ids, returning)
     _add_source(conn, sid, item, now)

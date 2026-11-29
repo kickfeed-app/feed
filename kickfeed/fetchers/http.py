@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import requests
 
 CONTACT = os.environ.get("KICKFEED_CONTACT", "kontakt-folgt")
-USER_AGENT = f"KickfeedBot/0.1 (privates Fantasy-Projekt; Kontakt: {CONTACT})"
+USER_AGENT = f"KickfeedBot/0.2 (privates Fantasy-Projekt; Kontakt: {CONTACT})"
 TIMEOUT = 20
 
 _session = requests.Session()

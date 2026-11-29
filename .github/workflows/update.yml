@@ -11,6 +11,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write        # Warnung als Issue, wenn eine Quelle ausfällt
+  actions: write       # Workflow aktiv halten (GitHub pausiert sonst nach 60 Tagen ohne Änderung)
 
 concurrency:
   group: feed
@@ -36,7 +38,7 @@ jobs:
       - name: Tests
         run: python -m pytest -q
 
-      # Version 0.1: Datenbank im Actions-Cache. Ab Version 0.2 dauerhaft im privaten Daten-Repo.
+      # Arbeitsspeicher: Actions-Cache (schnell). Dauerhaft: Sicherung im privaten Repo "daten" (siehe unten).
       - name: Datenbank wiederherstellen
         uses: actions/cache/restore@v4
         with:
@@ -44,8 +46,39 @@ jobs:
           key: kickfeed-db-${{ github.run_id }}
           restore-keys: kickfeed-db-
 
+      # Fehlt der Cache (GitHub löscht ihn manchmal), Datenbank aus der Sicherung im privaten Repo holen.
+      - name: Datenbank aus Sicherung holen (falls Cache leer)
+        env:
+          DATEN_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: |
+          if [ ! -f data/kickfeed.db ] && [ -n "$DATEN_TOKEN" ]; then
+            git clone -q --depth 1 "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" /tmp/daten || exit 0
+            if [ -f /tmp/daten/kickfeed.db.gz ]; then
+              mkdir -p data && gunzip -c /tmp/daten/kickfeed.db.gz > data/kickfeed.db && echo "aus Sicherung wiederhergestellt"
+            fi
+          fi
+
       - name: Einsammeln, auswerten, Website bauen
         run: python -m kickfeed run
+
+      - name: Quellen überwachen
+        if: always() && hashFiles('data/kickfeed.db') != ''
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m kickfeed monitor
+
+      # GitHub pausiert geplante Läufe in öffentlichen Repos nach 60 Tagen ohne Änderung.
+      # Einmal am Tag den Workflow ausdrücklich aktivieren hält ihn dauerhaft am Laufen.
+      - name: Workflow aktiv halten
+        if: github.event_name == 'schedule' && always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$(date -u +%H)" = "03" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" && echo "aktiv gehalten"
+          fi
 
       - name: Datenbank sichern
         if: always() && hashFiles('data/kickfeed.db') != ''
@@ -53,6 +86,27 @@ jobs:
         with:
           path: data/kickfeed.db
           key: kickfeed-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Dauerhafte Sicherung im privaten Repo "daten": alle 6 Stunden (und bei manuellem Start).
+      # Jede Sicherung ersetzt die vorige (ein einziger Commit), damit das Repo nicht wächst.
+      - name: Datenbank im privaten Repo sichern
+        if: always() && hashFiles('data/kickfeed.db') != ''
+        continue-on-error: true
+        env:
+          DATEN_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: |
+          if [ -z "$DATEN_TOKEN" ]; then echo "kein DATEN_TOKEN, Sicherung übersprungen"; exit 0; fi
+          H=$(date -u +%H)
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ $((10#$H % 6)) -ne 3 ]; then exit 0; fi
+          M=$(date -u +%M)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ $((10#$M)) -ge 30 ]; then exit 0; fi
+          rm -rf /tmp/sicherung && mkdir /tmp/sicherung && cd /tmp/sicherung
+          git init -q -b main
+          git config user.name "kickfeed-bot" && git config user.email "kickfeed-bot@users.noreply.github.com"
+          gzip -c "$GITHUB_WORKSPACE/data/kickfeed.db" > kickfeed.db.gz
+          printf '# Kickfeed-Daten (privat)\n\nSicherung der Datenbank vom %s (UTC). Wird automatisch ersetzt.\n' "$(date -u '+%d.%m.%Y %H:%M')" > README.md
+          git add . && git commit -q -m "Sicherung $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git push -q -f "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" main && echo "gesichert"
 
       - uses: actions/configure-pages@v5
 

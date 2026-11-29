@@ -7,9 +7,9 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, corrections, db, site, stories
-from .extract import analyze
-from .fetchers import RawItem, bluesky, openligadb, sport1, wikipedia
+from . import config, corrections, db, lineup, site, stories
+from .extract import Finding, analyze
+from .fetchers import RawItem, article, bluesky, club_sitemap, openligadb, sport1, wikipedia
 from .players import Index, Player, make_player
 from .timeutil import iso, now_utc, parse_iso
 
@@ -100,13 +100,80 @@ def store_items(conn, items: list[RawItem], now: datetime, max_age_days: float) 
     return new
 
 
+def _known(conn, source_id: str, external_id: str) -> bool:
+    return conn.execute("SELECT 1 FROM raw_items WHERE source_id = ? AND external_id = ?",
+                        (source_id, external_id)).fetchone() is not None
+
+
+def add_details(conn, source, items: list[RawItem], now: datetime, max_age_days: float) -> int:
+    """Für neue Meldungen die Kurzbeschreibung der Artikelseite holen (Quellen mit details: true)."""
+    cap = int(source.raw.get("details_per_run", 15))
+    cutoff = now - timedelta(days=max_age_days)
+    done = 0
+    for it in items:
+        if done >= cap:
+            break
+        if it.body or parse_iso(it.published_at) < cutoff or _known(conn, it.source_id, it.external_id):
+            continue
+        try:
+            meta = article.fetch(it.url)
+        except Exception as exc:                    # Details sind ein Zusatz: ohne sie geht es weiter
+            log.info("%s: Details nicht geladen (%s): %s", source.name, it.url, exc)
+            continue
+        it.body = meta.description
+        done += 1
+    return done
+
+
+def collect_club_sitemap(conn, source, now: datetime) -> list[RawItem]:
+    """Neue Artikel einer Vereinswebsite (siehe fetchers/club_sitemap.py)."""
+    urls = club_sitemap.list_urls(source)
+    if not urls:
+        raise RuntimeError("keine Artikel-Adressen in der Sitemap gefunden (Seitenaufbau geändert?)")
+    baseline_key = f"baseline:{source.id}"
+    if not db.get_meta(conn, baseline_key):
+        conn.executemany(
+            "INSERT OR IGNORE INTO seen_urls(source_id, url, first_seen, fetched) VALUES(?,?,?,0)",
+            [(source.id, u, iso(now)) for u in urls],
+        )
+        db.set_meta(conn, baseline_key, iso(now))
+        log.info("%s: %d vorhandene Artikel als bekannt gemerkt (erster Lauf)", source.name, len(urls))
+        return []
+    known = {r["url"] for r in conn.execute("SELECT url FROM seen_urls WHERE source_id = ?", (source.id,))}
+    new_urls = [u for u in urls if u not in known][: int(source.raw.get("max_new_per_run", 8))]
+    items = []
+    for u in new_urls:
+        try:
+            meta = article.fetch(u)
+        except http_errors() as exc:
+            log.info("%s: Artikel nicht geladen (%s): %s", source.name, u, exc)
+            meta = None
+        conn.execute("INSERT OR IGNORE INTO seen_urls(source_id, url, first_seen, fetched) VALUES(?,?,?,1)",
+                     (source.id, u, iso(now)))
+        if meta and meta.title:
+            items.append(RawItem(source.id, u, u, meta.title, meta.description,
+                                 meta.published or iso(now), source.raw.get("club")))
+    return items
+
+
+def http_errors():
+    from .fetchers.http import Blocked
+    import requests
+    return (requests.RequestException, Blocked)
+
+
 def collect_sources(conn, sources, rules, now: datetime) -> None:
     max_age = float(rules.thresholds.get("max_item_age_days", 7))
     for s in sources:
-        if not s.allowed or s.type not in FETCHERS:
+        if not s.allowed or (s.type not in FETCHERS and s.type != "club_sitemap"):
             continue
         try:
-            items = FETCHERS[s.type](s)
+            if s.type == "club_sitemap":
+                items = collect_club_sitemap(conn, s, now)
+            else:
+                items = FETCHERS[s.type](s)
+                if s.raw.get("details"):
+                    add_details(conn, s, items, now, max_age)
             new = store_items(conn, items, now, max_age)
             _health(conn, s.id, now, True, len(items), new)
             log.info("%s: %d Meldungen, %d neu", s.name, len(items), new)
@@ -143,7 +210,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "6"
+PROCESSING_VERSION = "7"
 
 
 def reset_processing(conn) -> int:
@@ -203,6 +270,14 @@ def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]
         if item["source_id"] not in allowed:
             stories.log_skip(conn, item, "gesperrte_quelle", "Quelle ist nicht freigegeben", now)
             decision_list = ["gesperrte_quelle"]
+        elif (lu := lineup.detect(item["title"], item["body"], index, rules, item["club_hint"])):
+            returning = {p for p in lu.player_ids if stories.is_returning(conn, p, rules)}
+            decision_list = [stories.apply_squad(conn, item, lu.club_id, lu.player_ids, returning, rules, now,
+                                                 kind=stories.LINEUP_STATUS)]
+            for pid in returning:                  # Rückkehrer in der Startelf: eigene ↑-Karte
+                f = Finding("kader", "verfuegbarkeit", pid, lu.club_id,
+                            reasons=["steht in der Startelf (Rückkehr)"])
+                decision_list.append(stories.apply(conn, item, f, rules, index.players[pid].name, now))
         else:
             a = analyze(item["title"], item["body"], index, rules, item["club_hint"])
             if a.decision != "relevant":

@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS story_players (
     PRIMARY KEY (story_id, player_id)
 );
 
+-- Artikel-Adressen aus Vereins-Sitemaps, die schon bekannt sind (nur neue werden abgerufen)
+CREATE TABLE IF NOT EXISTS seen_urls (
+    source_id TEXT NOT NULL,
+    url TEXT NOT NULL,
+    first_seen TEXT NOT NULL,
+    fetched INTEGER NOT NULL DEFAULT 0,   -- 1 = Artikel wurde abgerufen, 0 = beim ersten Lauf nur gemerkt
+    PRIMARY KEY (source_id, url)
+);
+
 CREATE TABLE IF NOT EXISTS story_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     story_id TEXT NOT NULL,

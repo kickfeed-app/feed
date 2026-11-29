@@ -9,8 +9,68 @@ sources:
     type: news_sitemap
     url: "https://www.sport1.de/sitemap/news/current"
     url_filter: "/fussball/bundesliga/"
+    details: true              # für neue Artikel Kurzbeschreibung der Artikelseite lesen
+    details_per_run: 15
     status: erlaubt
-    notes: "robots.txt, Impressum und Nutzungsbedingungen ohne TDM-Vorbehalt. Nur Überschrift + Link werden ausgewertet, nie angezeigt."
+    notes: "robots.txt, Impressum und Nutzungsbedingungen ohne TDM-Vorbehalt. Überschrift, Kurzbeschreibung und Link werden ausgewertet, nie angezeigt."
+
+  # --- Vereinswebsites (Version 0.2, geprüft am 29.11.2026) ---
+  # club_sitemap: erster Lauf merkt vorhandene Artikel nur, danach werden nur NEUE Adressen abgerufen.
+  - id: web_fcb
+    name: FC Bayern (Website)
+    type: news_sitemap
+    url: "https://fcbayern.com/de/news-sitemap.xml"
+    url_filter: "/de/news/"
+    club: fcb
+    details: true
+    details_per_run: 10
+    status: erlaubt
+    notes: "Google-News-Sitemap mit Titel und Datum. robots.txt und Impressum ohne Vorbehalt."
+
+  - id: web_hsv
+    name: Hamburger SV (Website)
+    type: club_sitemap
+    sitemap: "https://www.hsv.de/sitemap.xml"
+    url_pattern: "^https://www\\.hsv\\.de/news/[^/]+$"
+    club: hsv
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Sitemap ohne Datum, Artikel unter /news/<titel>. robots.txt, Impressum ohne Vorbehalt."
+
+  - id: web_mainz
+    name: Mainz 05 (Website)
+    type: club_sitemap
+    sitemap: "https://www.mainz05.de/sitemap.xml"
+    url_pattern: "^https://www\\.mainz05\\.de/News/[^/]+$"
+    club: m05
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Artikel unter /News/<titel>. robots.txt ohne Disallow, Impressum ohne Vorbehalt."
+
+  - id: web_freiburg
+    name: SC Freiburg (Website)
+    type: club_sitemap
+    sitemap: "https://www.scfreiburg.com/typo3temp/sitemapindex.xml"
+    url_pattern: "/aktuell/nachrichten/profis/"
+    club: scf
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Sitemap-Index mit einer Unter-Sitemap. Nur Profi-Nachrichten."
+
+  - id: web_hoffenheim
+    name: TSG Hoffenheim (Website)
+    type: club_sitemap
+    sitemap: "https://www.tsg-hoffenheim.de/sitemap.xml"
+    url_pattern: "/aktuelles/news/[^/]+"
+    club: tsg
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Versuchsweise: Sitemap war für Claudes Lesewerkzeug nicht abrufbar, URL-Muster noch unbestätigt."
+
+  # Noch nicht angeschlossen (Stand 29.11.2026):
+  # BVB: Sitemap per robots.txt gesperrt. Eintracht: /news/detail/ per robots.txt gesperrt.
+  # Union, Köln: keine Artikel in der Sitemap. Stuttgart: News nur per JavaScript. Paderborn: Sitemap nicht erreichbar.
+  # Leverkusen, Gladbach, Augsburg, Elversberg, Leipzig, Werder (Website), Schalke: rechtlich noch ungeklärt.
 
   - id: bsky_werder
     name: Werder Bremen (Bluesky)
