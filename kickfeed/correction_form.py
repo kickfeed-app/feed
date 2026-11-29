@@ -142,10 +142,35 @@ def describe(entry: dict) -> str:
     return what
 
 
-def run(event_path: str, db_conn, rules: Rules, yaml_path: Path, result_path: Path, today: date | None = None) -> Result:
+ADMIN_PERMISSIONS = {"admin", "maintain", "write"}
+
+
+def github_permission(repo: str, user: str, token: str) -> str:
+    """Recht des Nutzers am Repo laut GitHub (admin/maintain/write/triage/read/none)."""
+    import requests
+    r = requests.get(f"https://api.github.com/repos/{repo}/collaborators/{user}/permission",
+                     headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}, timeout=20)
+    return r.json().get("permission", "none") if r.ok else "none"
+
+
+def is_admin(issue: dict, permission_lookup=None) -> bool:
+    """author_association reicht nicht: bei privater Org-Mitgliedschaft meldet GitHub dort 'NONE'.
+    Deshalb zusätzlich das tatsächliche Recht am Repo abfragen."""
+    if issue.get("author_association") in ALLOWED_AUTHORS:
+        return True
+    user = (issue.get("user") or {}).get("login", "")
+    return bool(user and permission_lookup and permission_lookup(user) in ADMIN_PERMISSIONS)
+
+
+def run(event_path: str, db_conn, rules: Rules, yaml_path: Path, result_path: Path, today: date | None = None,
+        permission_lookup=None) -> Result:
     event = json.loads(Path(event_path).read_text(encoding="utf-8"))
     issue = event.get("issue") or {}
-    if issue.get("author_association") not in ALLOWED_AUTHORS:
+    if issue.get("state") == "closed":
+        res = Result(False, "Dieses Issue ist schon erledigt.")
+        result_path.write_text(json.dumps({"ok": False, "message": res.message, "entry": None}), encoding="utf-8")
+        return res
+    if not is_admin(issue, permission_lookup):
         res = Result(False, "Korrekturen werden nur von Admins des Projekts automatisch übernommen.")
     else:
         res = build_entry(parse_body(issue.get("body") or ""), db_conn, rules, today or date.today())

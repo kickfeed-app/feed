@@ -4,7 +4,7 @@ name: Korrektur übernehmen
 # Übernommen werden nur Formulare von Admins/Mitgliedern des Repos (Prüfung im Code).
 on:
   issues:
-    types: [opened]
+    types: [opened, reopened, labeled]   # "labeled"/"reopened": Formular erneut prüfen lassen
 
 permissions:
   contents: write      # Korrektur in config/korrekturen.yaml committen
@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   apply:
-    if: contains(github.event.issue.labels.*.name, 'korrektur') || startsWith(github.event.issue.title, 'Korrektur:')
+    if: >-
+      (github.event.action != 'labeled' || github.event.label.name == 'korrektur') &&
+      (contains(github.event.issue.labels.*.name, 'korrektur') || startsWith(github.event.issue.title, 'Korrektur:'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,6 +51,8 @@ jobs:
           fi
 
       - name: Formular prüfen und eintragen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -m kickfeed korrektur
 
       - name: Korrektur speichern

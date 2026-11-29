@@ -47,8 +47,11 @@ def main() -> None:
     elif args.command == "korrektur":
         from . import correction_form
         conn = db.connect(DB_PATH)
+        repo, token = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_TOKEN", "")
+        lookup = (lambda user: correction_form.github_permission(repo, user, token)) if repo and token else None
         res = correction_form.run(os.environ["GITHUB_EVENT_PATH"], conn, config.load_rules(),
-                                  config.ROOT / "config" / "korrekturen.yaml", Path("korrektur-ergebnis.json"))
+                                  config.ROOT / "config" / "korrekturen.yaml", Path("korrektur-ergebnis.json"),
+                                  permission_lookup=lookup)
         conn.close()
         result = {"ok": res.ok, "nachricht": res.message}
     else:

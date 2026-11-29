@@ -95,3 +95,10 @@ def test_fix_link_on_card(conn, index, rules, clubs, players, tmp_path):
     html = site.build(conn, clubs, config.load_sources(), rules, corrections.Overrides(), names, NOW,
                       tmp_path / "s").read_text()
     assert "issues/new?template=korrektur.yml" in html and "✎ Korrigieren" in html
+
+
+def test_private_org_member_is_admin_via_permission():
+    issue = {"author_association": "NONE", "user": {"login": "andi-kallmeier"}}
+    assert correction_form.is_admin(issue, lambda u: "admin")
+    assert not correction_form.is_admin(issue, lambda u: "read")
+    assert not correction_form.is_admin(issue, None)
