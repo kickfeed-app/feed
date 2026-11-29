@@ -108,7 +108,7 @@ def extract(status: str, category: str, text: str, speculative: bool, rules: Rul
     parts: list[str] = []
     label = ""
 
-    if category == "verfuegbarkeit" and status in ("ausfall", "fraglich", "reha"):
+    if category == "verfuegbarkeit" and status in ("ausfall", "fraglich", "reha", "verletzt_ausgewechselt"):
         injury = _first_label(text, c["injuries"])
         if injury and not (injury == "Operation" and status == "fraglich"):
             parts.append(injury)

@@ -15,6 +15,7 @@ sources:
     url_filter: "/fussball/bundesliga/"
     details: true              # für neue Artikel Kurzbeschreibung der Artikelseite lesen
     details_per_run: 15
+    min_interval_minutes: 10   # Standard für alle anderen Quellen: 25 Minuten
     status: erlaubt
     notes: "robots.txt, Impressum und Nutzungsbedingungen ohne TDM-Vorbehalt. Überschrift, Kurzbeschreibung und Link werden ausgewertet, nie angezeigt."
 
@@ -145,6 +146,7 @@ sources:
   - id: bsky_werder
     name: Werder Bremen (Bluesky)
     type: bluesky
+    min_interval_minutes: 10
     handle: "werder.de"
     club: svw
     status: erlaubt
@@ -153,6 +155,7 @@ sources:
   - id: bsky_freiburg
     name: SC Freiburg (Bluesky)
     type: bluesky
+    min_interval_minutes: 10
     handle: "scfreiburg.com"
     club: scf
     status: erlaubt
@@ -161,6 +164,7 @@ sources:
   - id: bsky_mainz
     name: Mainz 05 (Bluesky)
     type: bluesky
+    min_interval_minutes: 10
     handle: "mainz05.de"
     club: m05
     status: erlaubt

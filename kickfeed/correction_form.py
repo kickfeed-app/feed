@@ -99,13 +99,16 @@ def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Resu
         richtig = _status_key(raw, rules) or ""
         if not richtig:
             labels = ", ".join(s.label for s in rules.statuses)
-            return Result(False, f"Status `{raw}` verstehe ich nicht. Möglich: {labels}.")
+            return Result(False, f"Status `{raw}` verstehe ich nicht. Möglich: {labels}. "
+                          "Du kannst dieses Issue einfach bearbeiten, dann prüfe ich neu.")
     elif falsch == "spieler":
         row = conn.execute("SELECT id FROM players WHERE lower(name) = lower(?)", (raw,)).fetchall()
         if len(row) != 1:
             found = conn.execute("SELECT id FROM players WHERE id = ?", (raw,)).fetchone()
             if not found:
-                return Result(False, f"Spieler `{raw}` nicht eindeutig gefunden. Bitte den vollen Namen angeben.")
+                return Result(False, f"Spieler `{raw}` nicht eindeutig gefunden. Bitte den vollen Namen angeben. "
+                              "Betrifft die Meldung gar keinen Spieler (z. B. einen Trainer), wähl stattdessen "
+                              "„Komplett falsch (löschen)“. Du kannst dieses Issue einfach bearbeiten, dann prüfe ich neu.")
             richtig = found["id"]
         else:
             richtig = row[0]["id"]

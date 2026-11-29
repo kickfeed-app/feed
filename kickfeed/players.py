@@ -39,6 +39,13 @@ FIRST_NAME_SURNAMES = {
     "nils", "pascal", "sven", "tim", "tom", "ben", "finn", "joshua", "kai", "lukas", "marc",
     "mark", "martin", "nick", "phil", "roland", "sascha", "thorsten", "torsten", "vincent",
 }
+# Steht eines dieser Wörter direkt vor einem einzelnen Nachnamen, ist nicht der Spieler gemeint
+# ("Trainer Baum" = Manuel Baum, nicht Elias Baum).
+ROLE_WORDS = {
+    "trainer", "cheftrainer", "co-trainer", "cotrainer", "chefcoach", "coach", "sportdirektor", "sportvorstand",
+    "sportchef", "präsident", "praesident", "manager", "schiedsrichter", "referee", "boss", "geschäftsführer",
+    "vorstand", "berater", "torwarttrainer", "aufsichtsrat", "vereinschef", "ex-trainer", "interimstrainer",
+}
 PARTICLES = {"de", "da", "di", "van", "von", "der", "den", "le", "la", "dos", "del", "ter", "ten"}
 
 
@@ -113,13 +120,37 @@ class Index:
                     alt = a.translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
                     self._player_patterns.append((_boundary_regex(alt, case_sensitive), p.id, alt))
         self._player_patterns.sort(key=lambda t: len(t[2]), reverse=True)
+        # Vornamen (aller Spieler + gängige), um "Manuel Baum" von Spieler "Elias Baum" zu unterscheiden
+        self._first_names = set(FIRST_NAME_SURNAMES) | {
+            p.name.split()[0].lower() for p in players if " " in p.name and len(p.name.split()[0]) > 2}
 
     # ------------------------------------------------------------------
     def find_clubs(self, text: str) -> list[Match]:
         return self._find(text, self._club_patterns, "club")
 
     def find_players(self, text: str) -> list[Match]:
-        return self._find(text, self._player_patterns, "player")
+        found = self._find(text, self._player_patterns, "player")
+        return [m for m in found if not self._other_person(text, m)]
+
+    _PREV_WORD = re.compile(r"([A-Za-zÄÖÜäöüßÀ-ÿ'-]+)\W{0,2}$")
+
+    def _other_person(self, text: str, m: Match) -> bool:
+        """Einzelner Nachname, vor dem ein anderer Vorname oder eine Funktion steht
+        ("Manuel Baum", "Trainer Baum") -> anderer Mensch, nicht der Spieler."""
+        if " " in m.alias:
+            return False
+        prev = self._PREV_WORD.search(text[max(0, m.start - 40):m.start])
+        if not prev:
+            return False
+        word = prev.group(1)
+        low = word.lower()
+        if low in ROLE_WORDS:
+            return True
+        if not word[:1].isupper():
+            return False
+        player = self.players.get(m.ref)
+        own_first = player.name.split()[0].lower() if player and " " in player.name else ""
+        return low != own_first and low in self._first_names
 
     @staticmethod
     def _find(text: str, patterns, kind: str) -> list[Match]:

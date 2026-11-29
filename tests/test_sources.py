@@ -115,3 +115,18 @@ def test_news_sitemap_index_children():
 <sitemap><loc>https://www.rnz.de/sitemap/43-2026-4-0001.xml</loc></sitemap></sitemapindex>"""
     assert sport1.child_sitemaps(idx) == ["https://www.rnz.de/sitemap/43-2026-4-0001.xml"]
     assert sport1.child_sitemaps('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>') == []
+
+
+def test_min_interval_per_source(tmp_path):
+    from datetime import timedelta
+    from kickfeed import config, db
+    from kickfeed.pipeline import _health, _too_soon
+    from .conftest import NOW
+    conn = db.connect(tmp_path / "i.db")
+    srcs = {s.id: s for s in config.load_sources()}
+    _health(conn, "sport1", NOW, True)
+    _health(conn, "web_hsv", NOW, True)
+    later = NOW + timedelta(minutes=12)
+    assert not _too_soon(conn, srcs["sport1"], later)       # Sport1: alle 10 Minuten
+    assert _too_soon(conn, srcs["web_hsv"], later)           # Vereinsseiten: alle 25 Minuten
+    assert not _too_soon(conn, srcs["web_hsv"], NOW + timedelta(minutes=25))

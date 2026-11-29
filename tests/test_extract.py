@@ -145,3 +145,20 @@ def test_update_on_known_injury_is_not_a_new_absence(index, rules):
     assert a.decision != "relevant" or a.findings[0].status != "ausfall"
     a = analyze("Tom Keller fällt wegen seiner Verletzung weiter aus", "", index, rules)
     assert a.findings and a.findings[0].status == "ausfall"
+
+
+# Korrektur #5 (Karetsas) und #4 (Manuel Baum statt Elias Baum)
+def test_injured_substitution_is_not_yet_absence(index, rules):
+    a = analyze("BVB-Schock: Tom Keller muss verletzt ausgewechselt werden", "", index, rules)
+    assert a.findings[0].status == "verletzt_ausgewechselt" and a.findings[0].label == "" 
+    a = analyze("Tom Keller wurde verletzt ausgewechselt und fällt wochenlang aus", "", index, rules)
+    assert a.findings[0].status == "ausfall"
+
+
+def test_other_first_name_or_role_before_surname(clubs):
+    from kickfeed.players import Index, make_player
+    idx = Index(clubs, [make_player("Elias Baum", "sge")])
+    assert idx.resolve_players("Rote Karte für Manuel Baum: Augsburgs Coach gesperrt", {"sge"})[0] == []
+    assert idx.resolve_players("Trainer Baum sah Rot", {"sge"})[0] == []
+    assert [p.id for p in idx.resolve_players("Eintracht: Baum sah Rot", {"sge"})[0]] == ["sge-elias-baum"]
+    assert [p.id for p in idx.resolve_players("Elias Baum sah Rot", {"sge"})[0]] == ["sge-elias-baum"]

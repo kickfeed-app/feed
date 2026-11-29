@@ -164,10 +164,25 @@ def http_errors():
     return (requests.RequestException, Blocked)
 
 
+DEFAULT_MIN_INTERVAL = 25      # Minuten zwischen zwei Abrufen derselben Quelle (sources.yaml: min_interval_minutes)
+
+
+def _too_soon(conn, source, now: datetime) -> bool:
+    """Der Workflow läuft alle 10 Minuten (weil GitHub geplante Läufe oft auslässt). Damit die
+    Quellen trotzdem nicht öfter als nötig abgefragt werden, hat jede einen Mindestabstand."""
+    row = conn.execute("SELECT last_attempt FROM source_health WHERE source_id = ?", (source.id,)).fetchone()
+    if not row or not row["last_attempt"]:
+        return False
+    gap = timedelta(minutes=float(source.raw.get("min_interval_minutes", DEFAULT_MIN_INTERVAL)) - 1)
+    return now - parse_iso(row["last_attempt"]) < gap
+
+
 def collect_sources(conn, sources, rules, now: datetime) -> None:
     max_age = float(rules.thresholds.get("max_item_age_days", 7))
     for s in sources:
         if not s.allowed or (s.type not in FETCHERS and s.type != "club_sitemap"):
+            continue
+        if _too_soon(conn, s, now):                 # Quelle war vor Kurzem erst dran
             continue
         try:
             if s.type == "club_sitemap":
@@ -212,7 +227,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "8"
+PROCESSING_VERSION = "9"
 
 
 def reset_processing(conn) -> int:

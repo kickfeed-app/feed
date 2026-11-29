@@ -104,6 +104,27 @@ statuses:
       - "aufbautraining"
       - "rehabilitation"
 
+  # Im Spiel verletzt raus: noch KEIN Ausfall fürs nächste Spiel (Anlass: Korrektur #5 Karetsas).
+  # Wird später "fällt aus" gemeldet, wird die Karte zum Update "Fällt aus".
+  verletzt_ausgewechselt:
+    label: "Verletzt ausgewechselt"
+    category: verfuegbarkeit
+    symbol_default: "↓"
+    patterns:
+      - "(verletzt|verletzungsbedingt|angeschlagen|humpelnd|mit schmerzen)( \\w+){0,2} ausgewechselt"
+      - "ausgewechselt werden( \\w+){0,2} (verletzt|verletzungsbedingt)"
+      - "musste (\\w+ ){0,3}(verletzt |verletzungsbedingt )?(vom platz|raus|runter|ausgewechselt werden)"
+      - "humpelte vom platz"
+      - "verletzt vom platz"
+      - "(injured|injury)( \\w+){0,2} (substituted|subbed off|forced off)"
+    ignore_if:              # ausdrückliche Ausfallmeldung -> "Fällt aus" gewinnt
+      - "fällt (\\w+ ){0,4}aus\\b"
+      - "\\bausfallen\\b"
+      - "wochenlang|monatelang|saison-?aus"
+      - "\\d+ wochen|\\d+ monate"
+      - "operiert|operation"
+      - "kreuzbandriss|muskelfaserriss|bänderriss|bruch\\b"
+
   fraglich:
     label: "Fraglich"
     category: verfuegbarkeit

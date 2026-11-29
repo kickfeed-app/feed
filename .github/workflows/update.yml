@@ -2,7 +2,10 @@ name: Feed aktualisieren
 
 on:
   schedule:
-    - cron: "7,37 * * * *"        # alle 30 Minuten (GitHub startet geplante Läufe manchmal etwas später)
+    # Alle 10 Minuten: GitHub lässt geplante Läufe bei hoher Last oft aus (bei 30 Minuten kam
+    # tatsächlich nur etwa jede Stunde ein Lauf). Jede Quelle hat zusätzlich einen Mindestabstand
+    # (sources.yaml: min_interval_minutes), damit sie nicht öfter als nötig abgefragt wird.
+    - cron: "4-59/10 * * * *"
   workflow_dispatch:               # manuell starten: Actions -> "Feed aktualisieren" -> Run workflow
   push:
     branches: [main]
