@@ -9,6 +9,7 @@ So bleiben die Abrufe selten und alte Artikel kommen nicht in den Feed.
 
 from __future__ import annotations
 
+import gzip
 import re
 import xml.etree.ElementTree as ET
 
@@ -19,8 +20,11 @@ MAX_CHILD_SITEMAPS = 5
 
 
 def parse_sitemap(xml_text: str) -> tuple[list[str], list[str]]:
-    """(Unter-Sitemaps, Seiten-Adressen)"""
-    root = ET.fromstring(xml_text.encode("utf-8") if isinstance(xml_text, str) else xml_text)
+    """(Unter-Sitemaps, Seiten-Adressen). Versteht auch gzip-komprimierte Sitemaps."""
+    data = xml_text.encode("utf-8") if isinstance(xml_text, str) else xml_text
+    if data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    root = ET.fromstring(data)
     tag = root.tag.rsplit("}", 1)[-1]
     locs = [(el.text or "").strip() for el in root.iter() if el.tag.rsplit("}", 1)[-1] == "loc"]
     locs = [l for l in locs if l]

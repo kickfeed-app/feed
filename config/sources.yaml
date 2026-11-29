@@ -70,10 +70,49 @@ sources:
     status: gesperrt
     notes: "29.11.2026: Seite blockiert unseren Abruf (403 Forbidden). Wird respektiert, nicht umgangen."
 
+  - id: web_leverkusen
+    name: Bayer 04 Leverkusen (Website)
+    type: club_sitemap
+    sitemap: "https://www.bayer04.de/sitemap/sitemap.xml"
+    url_pattern: "^https://www\\.bayer04\\.de/de-de/news/"
+    club: b04
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Geprüft 29.11.2026: robots.txt 'Allow: /', Impressum nur allg. Urheberrechtshinweis, keine Nutzungsbedingungen."
+
+  - id: web_gladbach
+    name: Borussia Mönchengladbach (Website)
+    type: club_sitemap
+    sitemap: "https://www.borussia.de/api/sitemap/index.xml"
+    url_pattern: "^https://www\\.borussia\\.de/news/[^/]+$"
+    club: bmg
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Geprüft 29.11.2026: robots.txt 'Allow: /', Impressum ohne Vorbehalt, keine Nutzungsbedingungen."
+
+  - id: web_augsburg
+    name: FC Augsburg (Website)
+    type: club_sitemap
+    sitemap: "https://www.fcaugsburg.de/sitemap.xml"
+    url_pattern: "^https://www\\.fcaugsburg\\.de/article/[^/]+$"
+    club: fca
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Geprüft 29.11.2026: robots.txt ohne Sperre, Impressum nur allg. Copyright, keine Nutzungsbedingungen."
+
+  - id: rss_elversberg
+    name: SV Elversberg (Website)
+    type: rss
+    url: "https://sv07elversberg.de/feed/"
+    club: sve
+    status: erlaubt
+    notes: "WordPress-RSS mit Titel, Datum, Kurztext. Geprüft 29.11.2026: robots.txt nur /wp-admin/ gesperrt, Impressum ohne Vorbehalt."
+
   # Noch nicht angeschlossen (Stand 29.11.2026):
   # BVB: Sitemap per robots.txt gesperrt. Eintracht: /news/detail/ per robots.txt gesperrt.
   # Union, Köln: keine Artikel in der Sitemap. Stuttgart: News nur per JavaScript. Paderborn: Sitemap nicht erreichbar.
-  # Leverkusen, Gladbach, Augsburg, Elversberg, Leipzig, Werder (Website), Schalke: rechtlich noch ungeklärt.
+  # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
+  # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
 
   - id: bsky_werder
     name: Werder Bremen (Bluesky)

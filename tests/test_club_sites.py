@@ -109,3 +109,26 @@ def test_details_only_for_new_items(tmp_path, monkeypatch):
     monkeypatch.setattr(article, "fetch", lambda u: calls.append(u) or article.ArticleMeta("t", "Zerrung", ""))
     assert add_details(conn, src, [old, new], NOW, 7) == 1
     assert calls == ["https://www.sport1.de/u2"] and new.body == "Zerrung" and old.body == ""
+
+
+RSS = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>SVE</title>
+<item><title>Max Muster f&#228;llt mit Zerrung aus</title><link>https://sv07elversberg.de/a/</link>
+<pubDate>Sun, 29 Nov 2026 08:24:00 +0000</pubDate><guid>https://sv07elversberg.de/?p=1</guid>
+<description><![CDATA[<p>Der Stürmer fehlt zwei Wochen. [&#8230;]</p>]]></description></item>
+</channel></rss>""".encode("utf-8")
+
+
+def test_rss_parse():
+    from kickfeed.fetchers import rss
+    items = rss.parse(RSS, "rss_elversberg", "sve")
+    assert len(items) == 1
+    it = items[0]
+    assert it.title == "Max Muster fällt mit Zerrung aus" and it.url == "https://sv07elversberg.de/a/"
+    assert it.body == "Der Stürmer fehlt zwei Wochen." and it.published_at == "2026-11-29T08:24:00Z"
+    assert it.club_hint == "sve"
+
+
+def test_gzip_sitemap():
+    import gzip
+    children, urls = club_sitemap.parse_sitemap(gzip.compress(SITEMAP.encode()))
+    assert len(urls) == 3
