@@ -6,11 +6,12 @@ oder ein Duplikat wird, entscheidet stories.py.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from .config import Rules, StatusRule
 from .players import Index
-from .text import words_before
+from .text import fold, words_before
 
 
 @dataclass
@@ -130,8 +131,65 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
         why = "mehrdeutiger Name: " + ", ".join(ambiguous) if ambiguous else "kein Spieler erkannt"
         return Analysis([], clubs, ambiguous, "unklar", f"{reasons[0]}, aber {why}")
 
-    findings = [
-        Finding(status.key, status.category, p.id, p.club_id, negated, speculative, matched, list(reasons))
-        for p in players
-    ]
-    return Analysis(findings, clubs, ambiguous, "relevant", "; ".join(reasons))
+    if len(players) == 1:
+        p = players[0]
+        f = Finding(status.key, status.category, p.id, p.club_id, negated, speculative, matched, list(reasons))
+        return Analysis([f], clubs, ambiguous, "relevant", "; ".join(reasons))
+
+    # Mehrere Spieler: Jeder bekommt den Status aus SEINEM Satz ("Weiser kehrt zurück,
+    # Njinmah ist fraglich"). Steht in seinem Satz kein Status, wird nicht geraten.
+    findings, skipped = [], []
+    title_question = rules.question_mark_is_speculation and title.strip().endswith("?")
+    for p in players:
+        part = _player_sentences(text, p, index)
+        f = _finding_for(part, p, rules, title_question)
+        if f:
+            findings.append(f)
+        else:
+            skipped.append(p.name)
+    if not findings:
+        return Analysis([], clubs, ambiguous, "unklar",
+                        f"{reasons[0]}, aber keinem der Spieler zuordenbar ({', '.join(skipped)})")
+    why = "Status je Satz zugeordnet" + (f"; ohne Status: {', '.join(skipped)}" if skipped else "")
+    return Analysis(findings, clubs, ambiguous, "relevant", why)
+
+
+# Satzgrenzen: nach . ! ? (nicht nach Ziffern wie "1. FC Köln") und an Zeilenumbrüchen.
+_SENTENCE_SPLIT = re.compile(r"(?<=[^\d\s][.!?])\s+|\n+")
+
+
+def _sentence_spans(text: str) -> list[tuple[int, int]]:
+    spans, start = [], 0
+    for m in _SENTENCE_SPLIT.finditer(text):
+        spans.append((start, m.start()))
+        start = m.end()
+    spans.append((start, len(text)))
+    return [(a, b) for a, b in spans if b > a]
+
+
+def _player_sentences(text: str, player, index: Index) -> str:
+    """Alle Sätze, in denen der Spieler vorkommt (zusammengefügt)."""
+    keys = {fold(a) for a in player.aliases}
+    positions = [m.start for m in index.find_players(text) if fold(m.alias) in keys or m.ref == player.id]
+    spans = _sentence_spans(text)
+    picked = [text[a:b] for a, b in spans if any(a <= pos < b for pos in positions)]
+    return " ".join(dict.fromkeys(picked))
+
+
+def _finding_for(part: str, player, rules: Rules, title_question: bool) -> Finding | None:
+    hit = _find_status(part, rules)
+    if not hit:
+        return None
+    status, pos, matched, conflict = hit
+    if status.club_level:
+        return None
+    negated = _is_negated(part, pos, rules)
+    speculative, spec_reason = (True, "Überschrift ist eine Frage") if title_question else _is_speculative("", part, rules)
+    if conflict and not speculative:
+        speculative, spec_reason = True, "widersprüchliche Signale (Fortschritt und Ausfall)"
+    reasons = [f"Status '{status.key}' durch '{matched}' (im Satz des Spielers)"]
+    if negated:
+        reasons.append("verneint")
+    if speculative:
+        reasons.append(spec_reason)
+    return Finding(status.key, status.category, player.id, player.club_id, negated, speculative, matched, reasons)

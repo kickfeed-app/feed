@@ -123,6 +123,7 @@ statuses:
     symbol_default: "↓"
     patterns:
       - "fällt (\\w+ ){0,4}aus\\b"
+      - "\\bfallen (\\S+ ){0,6}aus\\b"
       - "\\bausfallen\\b"
       - "\\bverzichten\\b"
       - "\\bfehlt\\b"
@@ -250,6 +251,7 @@ speculation:
     - "\\bmight\\b"
     - "\\breportedly\\b"
     - "\\brumou?r\\b"
+    - "\\bvor (einer|der|seiner|ihrer|dem|seinem) (rückkehr|comeback)\\b"   # "steht vor einer Rückkehr" = noch nicht passiert
 
 # ---------------------------------------------------------------------------
 # Schwellenwerte

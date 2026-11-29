@@ -142,7 +142,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "2"
+PROCESSING_VERSION = "3"
 
 
 def reset_processing(conn) -> int:

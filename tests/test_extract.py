@@ -94,3 +94,39 @@ def test_bluesky_club_hint(index, rules):
 
 def test_genitive_s(index, rules):
     assert one("Kellers Rückkehr in den Kader", index, rules).player_id == "fcb-tom-keller"
+
+
+# ---------------------------------------------------------------------------
+# Mehrere Spieler in einer Meldung: Status je Satz (echte Fälle aus dem ersten Lauf)
+# ---------------------------------------------------------------------------
+def _status_by_player(a):
+    return {f.player_id: (f.status, f.negated, f.speculative) for f in a.findings}
+
+
+def test_each_player_gets_status_of_own_sentence(index, rules):
+    a = analyze("Personal-Update", "Lukas Brandt kehrt zurück. Der Einsatz von Tom Keller ist fraglich.",
+                index, rules, "svw")
+    got = _status_by_player(a)
+    assert got["svw-lukas-brandt"][0] == "kader"
+    assert got["fcb-tom-keller"][0] == "fraglich"
+
+
+def test_upcoming_return_is_speculative(index, rules):
+    a = analyze("Personal-Update", "Lukas Brandt steht vor einer Rückkehr in den Spieltagskader.", index, rules, "svw")
+    f = a.findings[0]
+    assert f.status == "kader" and f.speculative
+
+
+def test_player_without_status_in_own_sentence_is_not_guessed(index, rules):
+    a = analyze("Nach dem 3:3", "Tom Keller galt als Matchwinner. Lukas Brandt spricht über sein Comeback.",
+                index, rules, "svw")
+    got = _status_by_player(a)
+    assert "fcb-tom-keller" not in got
+    assert got["svw-lukas-brandt"][0] == "kader"
+
+
+def test_sentence_split_keeps_club_names_with_dots(index, rules):
+    a = analyze("Köln", "Tom Keller und Lukas Brandt fallen gegen den 1. FC Köln aus.", index, rules)
+    assert a.decision == "relevant"
+    got = _status_by_player(a)
+    assert got["fcb-tom-keller"][0] == "ausfall" and got["svw-lukas-brandt"][0] == "ausfall"
