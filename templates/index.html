@@ -39,13 +39,13 @@
       <p class="empty">Noch keine Meldungen. Der Feed füllt sich beim nächsten Lauf.</p>
     {% endif %}
     {% for s in stories %}
-    <article class="card" id="{{ s.id }}" data-club="{{ s.club_id }}" data-category="{{ s.category }}" style="--club: {{ s.color }}">
+    <article class="card{% if s.past %} past{% endif %}" id="{{ s.id }}" data-club="{{ s.club_id }}" data-category="{{ s.category }}" style="--club: {{ s.color }}">
       <div class="line1">
         <span class="sym sym-{{ s.symbol_cls }}" role="img" aria-label="{{ s.symbol_text }}">{{ s.symbol }}</span>
         <h2><span class="who">{{ s.who }}</span> <span class="sep">·</span> <span class="status">{{ s.label }}</span>{% if s.show_club %} <span class="sep">·</span> <span class="club">{{ s.club }}</span>{% endif %}</h2>
       </div>
       {% if s.detail %}<p class="detail">{{ s.detail }}</p>{% endif %}
-      {% if s.next_match %}<p class="next">Nächstes Spiel: {{ s.next_match }}</p>{% endif %}
+      {% if s.match_text %}<p class="next">{{ s.match_label }}: {{ s.match_text }}</p>{% endif %}
       <p class="meta">
         <time datetime="{{ s.updated_iso }}" class="rel">{{ s.updated_rel }}</time>
         <span class="dot">·</span>
@@ -80,11 +80,6 @@
               <li><a href="{{ q.url }}" rel="noopener" target="_blank">{{ q.name }}</a></li>
             {% endfor %}
           </ul>
-          {% if s.search %}
-          <p class="search">Selbst nachlesen:
-            {% for q in s.search %}<a href="{{ q.url }}" rel="noopener nofollow" target="_blank">{{ q.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
-          </p>
-          {% endif %}
         </details>
       </div>
     </article>

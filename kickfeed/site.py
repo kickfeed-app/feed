@@ -11,7 +11,6 @@ import shutil
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote_plus
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -73,23 +72,51 @@ def _relative(dt: datetime, now: datetime) -> str:
     return "vor 1 Tag" if days == 1 else f"vor {days} Tagen"
 
 
-def _next_match(conn: sqlite3.Connection, club_id: str | None, clubs: dict[str, Club], now: datetime) -> str:
+# Status, die sich auf ein bestimmtes Spiel beziehen ("fraglich fürs Wochenende").
+# Sie gelten für das erste Spiel nach der Meldung; danach sind sie überholt.
+MATCH_BOUND = {"fraglich", "kader", "kaderliste"}
+PAST_MATCH_VISIBLE = timedelta(hours=48)     # so lange bleibt eine überholte Karte (ausgegraut) sichtbar
+
+
+def _first_match_after(conn: sqlite3.Connection, club_id: str | None, after: datetime):
     if not club_id:
-        return ""
-    row = conn.execute(
+        return None
+    return conn.execute(
         """SELECT * FROM fixtures WHERE (home_club = ? OR away_club = ?) AND kickoff_utc > ?
            ORDER BY kickoff_utc LIMIT 1""",
-        (club_id, club_id, iso(now)),
+        (club_id, club_id, iso(after)),
     ).fetchone()
-    if not row:
-        return ""
+
+
+def _match_text(row, club_id: str, clubs: dict[str, Club], now: datetime) -> str:
     home = row["home_club"] == club_id
     other_id = row["away_club"] if home else row["home_club"]
     other = clubs[other_id].name if other_id in clubs else (row["away_name"] if home else row["home_name"])
     when = parse_iso(row["kickoff_utc"])
-    days_away = (when - now).days
-    when_txt = berlin_short(when) if days_away < 6 else f"{berlin_date(when)} {berlin_short(when)}"
+    when_txt = berlin_short(when) if 0 <= (when - now).days < 6 else f"{berlin_date(when)} {berlin_short(when)}"
     return f"{'vs.' if home else 'bei'} {other} · {when_txt}"
+
+
+def _next_match(conn: sqlite3.Connection, club_id: str | None, clubs: dict[str, Club], now: datetime) -> str:
+    row = _first_match_after(conn, club_id, now)
+    return _match_text(row, club_id, clubs, now) if row else ""
+
+
+def match_info(conn, status: str, club_id: str | None, info_at: datetime, clubs: dict[str, Club],
+               now: datetime) -> tuple[str, str, bool, bool]:
+    """(Beschriftung, Spieltext, überholt?, ausblenden?) für die Spielzeile einer Karte."""
+    if not club_id:
+        return "", "", False, False
+    if status in MATCH_BOUND:
+        row = _first_match_after(conn, club_id, info_at)
+        if row:
+            kickoff = parse_iso(row["kickoff_utc"])
+            text = _match_text(row, club_id, clubs, now)
+            if kickoff <= now:
+                return "Betraf", text, True, now - kickoff > PAST_MATCH_VISIBLE
+            return "Für das Spiel", text, False, False
+    text = _next_match(conn, club_id, clubs, now)
+    return ("Nächstes Spiel", text, False, False) if text else ("", "", False, False)
 
 
 def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Overrides,
@@ -97,7 +124,6 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
     club_map = {c.id: c for c in clubs}
     allowed = {s.id for s in sources if s.allowed}
     source_names = {s.id: s.name for s in sources}
-    search_sources = [s for s in sources if s.type == "suchlink" and s.raw.get("search_url")]
 
     stories = conn.execute("SELECT * FROM stories WHERE archived = 0 ORDER BY updated_at DESC").fetchall()
     merged_sources: dict[str, list] = {}
@@ -143,6 +169,10 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
             }
             for e in events
         ]
+        match_label, match_text, past, hide = match_info(
+            conn, status_key, st["club_id"], parse_iso(st["last_info_at"]), club_map, now)
+        if hide:
+            continue
         squad = []
         if st["status"] == "kaderliste":
             rows = conn.execute("SELECT player_id, back FROM story_players WHERE story_id = ?", (sid,)).fetchall()
@@ -151,7 +181,6 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 key=lambda x: (not x["returning"], x["name"].split()[-1]),
             )
             label = f"{SQUAD_LABEL} ({len(squad)} Spieler)"
-        query = quote_plus(f"{who} {club.name if club else ''}".strip())
         updated = parse_iso(st["updated_at"])
         out.append(
             {
@@ -168,16 +197,14 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                 "color": club.color if club else "#888888",
                 "category": st["category"],
                 "category_label": CATEGORY_LABEL.get(st["category"], st["category"]),
-                "next_match": "" if squad else _next_match(conn, st["club_id"], club_map, now),
+                "match_label": match_label,
+                "match_text": match_text,
+                "past": past,
                 "squad": squad,
                 "updated_iso": iso(updated),
                 "updated_rel": _relative(updated, now),
                 "history": history,
                 "sources": [{"name": source_names.get(r["source_id"], r["source_id"]), "url": r["url"]} for r in src],
-                "search": [
-                    {"name": s.name, "url": s.raw["search_url"].replace("{query}", query)}
-                    for s in search_sources
-                ],
             }
         )
     return out

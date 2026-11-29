@@ -28,6 +28,7 @@ def test_original_headline_never_published(conn, index, rules, clubs, players, t
     html, data = render(conn, clubs, rules, tmp_path, players)
     assert "Tom Keller" in html and "Fällt aus" in html
     assert HEADLINE not in html and HEADLINE not in data
+    assert "Selbst nachlesen" not in html and "google.com" not in html
     assert "Trainingsunfall" not in html and "Trainingsunfall" not in data
 
 
