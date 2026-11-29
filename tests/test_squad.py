@@ -103,3 +103,12 @@ def test_squad_card_rendered(sconn, sindex, rules, clubs, squad_players, tmp_pat
     assert "Spieltagskader (4 Spieler)" in html
     assert "Ole Jansen" in html and "zurück" in html
     assert "Im Kader: Felix Hartmann" not in html          # Original-Text wird nie angezeigt
+
+
+def test_stored_aliases_follow_current_rules(tmp_path):
+    from kickfeed.pipeline import load_players
+    c = db.connect(tmp_path / "a.db")
+    c.execute("INSERT INTO players(id, name, club_id, aliases, source, updated_at) VALUES(?,?,?,?,?,?)",
+              ("fcb-lennart-karl", "Lennart Karl", "fcb", json.dumps(["Lennart Karl", "Karl"]), "wikipedia", "x"))
+    p = [x for x in load_players(c) if x.id == "fcb-lennart-karl"][0]
+    assert p.aliases == ["Lennart Karl"]

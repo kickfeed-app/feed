@@ -130,3 +130,10 @@ def test_sentence_split_keeps_club_names_with_dots(index, rules):
     assert a.decision == "relevant"
     got = _status_by_player(a)
     assert got["fcb-tom-keller"][0] == "ausfall" and got["svw-lukas-brandt"][0] == "ausfall"
+
+
+def test_surname_that_is_a_first_name_needs_full_name(clubs):
+    from kickfeed.players import Index, make_player
+    idx = Index(clubs, [make_player("Lennart Karl", "fcb")])
+    assert idx.resolve_players("Karl-Heinz Rummenigge fällt mit einem Infekt aus", {"fcb"})[0] == []
+    assert [p.id for p in idx.resolve_players("Lennart Karl fällt mit einem Infekt aus", {"fcb"})[0]] == ["fcb-lennart-karl"]

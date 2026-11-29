@@ -52,10 +52,11 @@ def refresh_players(conn, clubs, now: datetime, force: bool = False) -> None:
 
 
 def load_players(conn) -> list[Player]:
-    players = {
-        r["id"]: Player(r["id"], r["name"], r["club_id"], json.loads(r["aliases"]))
-        for r in conn.execute("SELECT * FROM players").fetchall()
-    }
+    players = {}
+    for r in conn.execute("SELECT * FROM players").fetchall():
+        # Aliase mit den aktuellen Regeln neu bilden (gespeicherte Liste kann älter sein)
+        p = make_player(r["name"], r["club_id"])
+        players[r["id"]] = Player(r["id"], r["name"], r["club_id"], p.aliases)
     for m in config.load_manual_players():          # manuelle Einträge haben Vorrang
         p = make_player(m["name"], m["club"], m.get("aliases") or [])
         if p.id in players:
@@ -142,7 +143,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "5"
+PROCESSING_VERSION = "6"
 
 
 def reset_processing(conn) -> int:

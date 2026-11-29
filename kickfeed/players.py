@@ -4,6 +4,7 @@ Grundsätze:
 - Jeder Spieler hat eine eindeutige ID, Namen sind nur zur Anzeige.
 - Nachnamen allein werden nur mit großem Anfangsbuchstaben erkannt.
 - Nachnamen, die normale deutsche Wörter sind ("Neuer", "Koch" ...), zählen nur als voller Name.
+- Ebenso Nachnamen, die gängige Vornamen sind ("Karl" in "Karl-Heinz Rummenigge").
 - Ist ein Name mehrdeutig und hilft der Vereinsbezug nicht, wird NICHT geraten.
 """
 
@@ -21,6 +22,22 @@ COMMON_WORD_SURNAMES = {
     "lang", "lange", "jung", "frei", "hahn", "fuchs", "vogel", "richter", "braun", "stark",
     "frank", "koenig", "könig", "berg", "junior", "júnior", "can", "sieg", "winter", "sommer",
     "stein", "kraft", "ernst", "held", "engel", "rot", "schwarz", "weis",
+}
+# Nachnamen, die gleichzeitig gängige Vornamen sind -> nur voller Name zählt.
+# Anlass: "Karl-Heinz Rummenigge" wurde Lennart Karl zugeordnet.
+FIRST_NAME_SURNAMES = {
+    "karl", "heinz", "paul", "otto", "peter", "hans", "franz", "werner", "walter", "martin", "thomas",
+    "michael", "daniel", "david", "simon", "jonas", "lukas", "kevin", "marco", "mario", "alexander",
+    "philipp", "adam", "andreas", "jakob", "jan", "max", "moritz", "felix", "lars", "leon", "noah",
+    "oliver", "robin", "sebastian", "stefan", "tobias", "vincent", "julian", "florian", "gabriel",
+    "samuel", "elias", "emil", "anton", "arthur", "benjamin", "christian", "georg", "gregor", "hugo",
+    "joel", "joshua", "julius", "konrad", "kilian", "linus", "louis", "luca", "manuel", "marcel",
+    "matthias", "maximilian", "nico", "niklas", "patrick", "raphael", "rene", "theo", "timo",
+    "valentin", "willi", "wilhelm", "uli", "uwe", "jürgen", "juergen", "dieter", "rudi", "horst",
+    "klaus", "günter", "guenter", "helmut", "bernd", "rainer", "ralf", "markus", "christoph",
+    "dominik", "fabian", "henrik", "jens", "jonathan", "johannes", "lennart", "marvin", "mats",
+    "nils", "pascal", "sven", "tim", "tom", "ben", "finn", "joshua", "kai", "lukas", "marc",
+    "mark", "martin", "nick", "phil", "roland", "sascha", "thorsten", "torsten", "vincent",
 }
 PARTICLES = {"de", "da", "di", "van", "von", "der", "den", "le", "la", "dos", "del", "ter", "ten"}
 
@@ -56,7 +73,7 @@ def surname(full_name: str) -> str:
 def make_player(name: str, club_id: str, extra_aliases: list[str] | None = None) -> Player:
     aliases = [name]
     sn = surname(name)
-    if sn != name and fold(sn) not in COMMON_WORD_SURNAMES:
+    if sn != name and fold(sn) not in COMMON_WORD_SURNAMES and sn.lower() not in FIRST_NAME_SURNAMES:
         aliases.append(sn)
     for a in extra_aliases or []:
         if a not in aliases:
