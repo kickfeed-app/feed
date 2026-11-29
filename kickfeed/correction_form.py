@@ -62,7 +62,7 @@ def parse_body(body: str) -> dict[str, str]:
         key = LABELS.get(parts[i].strip())
         if not key:
             continue
-        val = parts[i + 1].strip()
+        val = re.split(r"\n\s*---\s*\n", parts[i + 1])[0].strip()     # angehängte Fußzeilen abschneiden
         if val in ("_No response_", "_Keine Antwort_", "None"):
             val = ""
         out[key] = val
