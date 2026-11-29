@@ -142,7 +142,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "4"
+PROCESSING_VERSION = "5"
 
 
 def reset_processing(conn) -> int:
@@ -152,6 +152,17 @@ def reset_processing(conn) -> int:
     """
     for table in ("story_players", "story_events", "story_sources", "stories", "decisions"):
         conn.execute(f"DELETE FROM {table}")
+    # Sport1-Spiegeladresse (wp.sport1.de): doppelte Rohmeldungen entfernen, Rest umschreiben
+    www, wp = "https://www.sport1.de/", "https://wp.sport1.de/"
+    conn.execute(
+        """DELETE FROM raw_items WHERE url LIKE ? AND
+           (source_id, replace(external_id, ?, ?)) IN (SELECT source_id, external_id FROM raw_items)""",
+        (wp + "%", wp, www),
+    )
+    conn.execute(
+        "UPDATE raw_items SET url = replace(url, ?, ?), external_id = replace(external_id, ?, ?) WHERE url LIKE ?",
+        (wp, www, wp, www, wp + "%"),
+    )
     return conn.execute("UPDATE raw_items SET processed = 0").rowcount
 
 

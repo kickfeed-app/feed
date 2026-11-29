@@ -78,3 +78,32 @@ def test_wikipedia_squad_skips_loans():
 == History ==
 """
     assert wikipedia.parse_squad(text) == ["Max Muster", "Jan van Beispiel"]
+
+
+def test_sport1_mirror_urls_are_merged():
+    from kickfeed.fetchers import sport1
+    xml = """<?xml version="1.0"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+ <url><loc>https://www.sport1.de/news/fussball/bundesliga/2026/11/a</loc>
+  <news:news><news:title>A</news:title><news:publication_date>2026-11-28T10:00:00+01:00</news:publication_date></news:news></url>
+ <url><loc>https://wp.sport1.de/news/fussball/bundesliga/2026/11/a</loc>
+  <news:news><news:title>A</news:title><news:publication_date>2026-11-28T10:00:00+01:00</news:publication_date></news:news></url>
+</urlset>"""
+    items = sport1.parse(xml, "sport1", "/fussball/bundesliga/")
+    assert [i.url for i in items] == ["https://www.sport1.de/news/fussball/bundesliga/2026/11/a"]
+
+
+def test_reset_merges_sport1_mirror_items(tmp_path):
+    from kickfeed import db
+    from kickfeed.pipeline import reset_processing
+    c = db.connect(tmp_path / "m.db")
+    for host in ("https://www.sport1.de/", "https://wp.sport1.de/"):
+        u = host + "x"
+        c.execute("INSERT INTO raw_items(source_id, external_id, url, title, body, published_at, fetched_at) "
+                  "VALUES('sport1', ?, ?, 't', '', '2026-11-28T10:00:00Z', '2026-11-28T10:00:00Z')", (u, u))
+    c.execute("INSERT INTO raw_items(source_id, external_id, url, title, body, published_at, fetched_at) "
+              "VALUES('sport1', 'https://wp.sport1.de/y', 'https://wp.sport1.de/y', 't', '', "
+              "'2026-11-28T10:00:00Z', '2026-11-28T10:00:00Z')")
+    reset_processing(c)
+    urls = sorted(r[0] for r in c.execute("SELECT url FROM raw_items"))
+    assert urls == ["https://www.sport1.de/x", "https://www.sport1.de/y"]

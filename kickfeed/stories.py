@@ -140,6 +140,15 @@ def apply(conn: sqlite3.Connection, item, f: Finding, rules: Rules, who: str, no
         and bool(story["speculative"]) == f.speculative
     )
 
+    # Vermutung zum selben Status wie ein bestätigter Stand ("Welche Sperre Kimmich jetzt droht"
+    # nach "Kimmich sieht Rot"): ändert nichts, nur die Quelle kommt dazu.
+    if (story and not story["closed"] and f.speculative and not story["speculative"]
+            and story["status"] == f.status and bool(story["negated"]) == f.negated):
+        _add_source(conn, story["id"], item, now)
+        _refresh_details(conn, story, f)
+        _log(conn, item, f, "duplikat", f"Vermutung zu bestätigtem Stand; {why}", story["id"], now)
+        return "duplikat"
+
     # Abgeschlossene Story: gleiche Info kurz danach = Duplikat, sonst neue Story.
     if story and story["closed"]:
         if same_state and pub - parse_iso(story["last_info_at"]) <= window:

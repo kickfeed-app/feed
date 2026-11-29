@@ -87,3 +87,10 @@ def test_compute_symbol_same_level_is_none(rules):
     assert stories.compute_symbol(f, "lauftraining", rules) is None
     assert stories.compute_symbol(f, "mannschaftstraining", rules) == "↓"
     assert stories.compute_symbol(f, "ausfall", rules) == "↑"
+
+
+def test_speculation_does_not_downgrade_confirmed_suspension(conn, index, rules):
+    assert feed(conn, index, rules, "Tom Keller sieht Rot nach Blackout", 20) == "neu"
+    assert feed(conn, index, rules, "FC Bayern: Welche Sperre Tom Keller jetzt droht", 18) == "duplikat"
+    s = story(conn, "fcb-tom-keller")
+    assert s["symbol"] == "↓" and not s["speculative"] and s["status"] == "sperre"
