@@ -267,7 +267,7 @@ negations:
 # ("nach Kreuzbandriss", "trotz Verletzung") und zählt nicht als aktueller Status.
 # ---------------------------------------------------------------------------
 lookback:
-  window_words: 2
+  window_words: 3   # 'nach vier Jahren Sperre'
   # "seiner/ihrer Verletzung" = schon bekannte Verletzung, keine neue Ausfallmeldung
   # (Anlass: "Neuer gibt Update zu seiner Verletzung", Korrektur #3 von Andi)
   words: ["nach", "seit", "trotz", "seiner", "ihrer", "after", "despite", "since"]

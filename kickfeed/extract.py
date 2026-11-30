@@ -40,6 +40,8 @@ class Analysis:
 
 # Verletzungs-Status: Rückblick ("nach Kreuzbandriss") und Widerspruch zu Fortschritt gelten für alle
 INJURY_STATUSES = {"ausfall", "verletzt", "verletzt_ausgewechselt"}
+# "Comeback nach vier Jahren Sperre" ist Rückblick, keine neue Sperre (Vušković, 11/2026)
+LOOKBACK_STATUSES = INJURY_STATUSES | {"sperre"}
 POSITIVE_LADDER = {"reha", "lauftraining", "mannschaftstraining", "kader"}
 
 
@@ -55,7 +57,7 @@ def _all_status_hits(text: str, rules: Rules) -> list[tuple[StatusRule, int, str
         for rx in status.patterns:
             for m in rx.finditer(text):
                 # Rückblick nur bei Hauptwörtern ("nach Kreuzbandriss"), nicht bei Verben ("muss nach ... operiert werden")
-                if status.key in INJURY_STATUSES and m.group(0)[:1].isupper():
+                if status.key in LOOKBACK_STATUSES and m.group(0)[:1].isupper():
                     before = words_before(text, m.start(), rules.lookback_window)
                     if any(w in rules.lookback_words for w in before):
                         continue

@@ -15,6 +15,7 @@ API = "https://en.wikipedia.org/w/api.php"
 _HEADING = re.compile(r"^(=+)\s*(.*?)\s*\1\s*$", re.M)
 _TEMPLATE = re.compile(r"\{\{\s*(?:fs player|football squad player)\s*\|(.*?)\}\}", re.I | re.S)
 _LINK = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]]+)\]\]")
+FIRST_TEAM_SECTIONS = ("current squad", "first-team squad", "first team squad", "under contract")
 SKIP_SECTIONS = ("loan", "reserve", "youth", "ii", "under-", "u23", "u19", "women", "former", "retired")
 
 
@@ -62,7 +63,12 @@ def parse_squad(wikitext: str) -> list[str]:
         end = headings[i + 1].start() if i + 1 < len(headings) else len(wikitext)
         sections.append((h.group(2).lower(), wikitext[h.end():end]))
 
-    preferred = [body for title, body in sections if "current squad" in title or "first-team squad" in title]
+    # "Other players under contract": gehören zur ersten Mannschaft, oft ohne Rückennummer
+    # (z. B. nach einer Sperre oder Verletzung) – fehlten bisher (Vušković, HSV, 11/2026).
+    preferred = [
+        body for title, body in sections
+        if any(k in title for k in FIRST_TEAM_SECTIONS) and "loan" not in title
+    ]
     bodies = preferred or [
         body for title, body in sections
         if ("squad" in title or "players" in title) and not any(s in title for s in SKIP_SECTIONS)

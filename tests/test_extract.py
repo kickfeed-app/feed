@@ -174,3 +174,12 @@ def test_substitution_with_minute_and_knock(index, rules):
 def test_tactical_substitution_is_not_injury(index, rules):
     a = analyze("Tom Keller wurde in der 70. Minute ausgewechselt", "Der Trainer wollte frische Kräfte bringen.", index, rules)
     assert a.decision != "relevant"
+
+
+
+def test_comeback_after_long_ban_is_not_a_new_ban(index, rules):
+    # Vušković (HSV), 11/2026: "Comeback nach vier Jahren Sperre" ist keine neue Sperre
+    a = analyze("Als wäre er nie weg gewesen",
+                "Tom Keller feierte beim 0:0 sein Pflichtspiel-Comeback nach vier Jahren Sperre.",
+                index, rules, None)
+    assert all(f.status != "sperre" for f in a.findings), a.findings

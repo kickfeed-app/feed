@@ -17,6 +17,20 @@ def fold(text: str) -> str:
     return text.lower()
 
 
+def plain_latin(text: str) -> str:
+    """Akzente außer deutschen Umlauten entfernen: 'Vušković' -> 'Vuskovic', 'Dinkçi' -> 'Dinkci'.
+
+    Deutsche Medien schreiben ausländische Namen oft ohne Sonderzeichen."""
+    out = []
+    for ch in text:
+        if ch in "äöüÄÖÜß":
+            out.append(ch)
+            continue
+        d = unicodedata.normalize("NFKD", ch)
+        out.append("".join(c for c in d if not unicodedata.combining(c)))
+    return "".join(out)
+
+
 def words(text: str) -> list[str]:
     return _WORD.findall(text)
 

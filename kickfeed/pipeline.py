@@ -16,7 +16,7 @@ from .timeutil import iso, now_utc, parse_iso
 log = logging.getLogger("kickfeed")
 
 FETCHERS = {"news_sitemap": sport1.fetch, "bluesky": bluesky.fetch, "rss": rss.fetch}
-SQUAD_MAX_AGE = timedelta(days=7)
+SQUAD_MAX_AGE = timedelta(days=1)   # neue Spieler (z. B. nach Sperre) schnell erkennen
 
 
 # ---------------------------------------------------------------------------
@@ -227,7 +227,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "12"
+PROCESSING_VERSION = "13"
 
 
 def reset_processing(conn) -> int:

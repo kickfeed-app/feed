@@ -80,6 +80,18 @@ def test_wikipedia_squad_skips_loans():
     assert wikipedia.parse_squad(text) == ["Max Muster", "Jan van Beispiel"]
 
 
+def test_wikipedia_squad_includes_other_players_under_contract():
+    text = """
+=== Current squad ===
+{{Fs player|no=1|nat=GER|pos=GK|name=[[Max Muster]]}}
+=== Other players under contract ===
+{{Fs player|no=—|nat=CRO|pos=DF|name=[[Mario Vušković]] (doping ban)}}
+=== Out on loan ===
+{{Fs player|no=—|nat=GER|pos=FW|name=[[Leih Spieler]]}}
+"""
+    assert wikipedia.parse_squad(text) == ["Max Muster", "Mario Vušković"]
+
+
 def test_sport1_mirror_urls_are_merged():
     from kickfeed.fetchers import sport1
     xml = """<?xml version="1.0"?>

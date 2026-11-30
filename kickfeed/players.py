@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass, field
 
 from .config import Club
-from .text import fold, slug
+from .text import fold, plain_latin, slug
 
 # Nachnamen, die gleichzeitig normale Wörter sind -> nur voller Name zählt.
 COMMON_WORD_SURNAMES = {
@@ -82,6 +82,10 @@ def make_player(name: str, club_id: str, extra_aliases: list[str] | None = None)
     sn = surname(name)
     if sn != name and fold(sn) not in COMMON_WORD_SURNAMES and sn.lower() not in FIRST_NAME_SURNAMES:
         aliases.append(sn)
+    for a in list(aliases):                      # Schreibweise ohne Akzente ("Vuskovic")
+        p = plain_latin(a)
+        if p != a and p not in aliases:
+            aliases.append(p)
     for a in extra_aliases or []:
         if a not in aliases:
             aliases.append(a)
