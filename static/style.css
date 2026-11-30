@@ -108,6 +108,20 @@ main { max-width: 680px; margin: 0 auto; padding: 12px 12px 24px; }
   padding: 14px 14px 10px 14px;
   margin: 0 0 12px;
   scroll-margin-top: 140px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Vereinsmotto quer im Hintergrund (z. B. Bayern: MIA SAN MIA), gesetzt über --motto */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background-image: var(--motto, none);
+  background-repeat: repeat;
+  transform: rotate(-18deg);
+  z-index: -1;
+  pointer-events: none;
 }
 .card:target { outline: 2px solid var(--club); }
 .line1 { display: flex; gap: 12px; align-items: flex-start; }

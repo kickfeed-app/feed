@@ -9,13 +9,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
+from xml.sax.saxutils import escape as xml_escape
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
 
 from .config import ROOT, Club, Rules, Source
 from .corrections import Overrides
@@ -299,6 +302,33 @@ def coverage(conn, clubs: list[Club], sources: list[Source], now: datetime, days
     return {"days": days, "clubs": by_club, "sources": by_source}
 
 
+def motto_background(text: str, color: str) -> str:
+    """Nahtlose SVG-Kachel als data-URL: Vereinsmotto waagerecht, Reihen versetzt.
+
+    Die Schräglage kommt per CSS (gedrehtes ::before), so wird nichts an Kachelrändern abgeschnitten."""
+    t = xml_escape(text)
+    w, h, tw = 190, 40, 160            # Kachel, Textbreite (per textLength fest, damit es nahtlos ist)
+    row = (f'<text y="{{y}}" x="{{x}}" textLength="{tw}" lengthAdjust="spacingAndGlyphs">{t}</text>')
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+        f'<g fill="{xml_escape(color)}" fill-opacity="0.11" '
+        'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="15">'
+        + row.format(x=0, y=16)
+        + row.format(x=w // 2, y=36) + row.format(x=w // 2 - w, y=36)
+        + '</g></svg>'
+    )
+    return "data:image/svg+xml," + quote(svg, safe="")
+
+
+def club_backgrounds(clubs) -> Markup:
+    """CSS für Vereine mit Motto (z. B. Bayern: MIA SAN MIA quer im Hintergrund der Karte)."""
+    rules = []
+    for c in clubs:
+        if c.motto and re.fullmatch(r"[a-z0-9]+", c.id) and re.fullmatch(r"#[0-9A-Fa-f]{3,8}", c.color):
+            rules.append(f'.card[data-club="{c.id}"]{{--motto:url("{motto_background(c.motto, c.color)}")}}')
+    return Markup("\n".join(rules))
+
+
 def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path, demo: bool = False) -> Path:
     stories = collect(conn, clubs, sources, rules, ov, players, now)
     src_health = health(conn, sources, rules, now)
@@ -314,6 +344,7 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
         health=src_health,
         coverage=cov,
         asset_v=_asset_version(),
+        club_css=club_backgrounds(clubs),
         warnings=[h for h in src_health if not h["ok"]],
         generated_iso=iso(now),
         generated_txt=f"{berlin_date(now)} {berlin_short(now)}",

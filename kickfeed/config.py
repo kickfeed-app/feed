@@ -30,6 +30,7 @@ class Club:
     openligadb: str = ""
     wikipedia_en: str = ""
     bluesky: str = ""
+    motto: str = ""          # Text, der im Hintergrund der Karten wiederholt wird
 
 
 @dataclass
@@ -99,6 +100,7 @@ def load_clubs() -> list[Club]:
             openligadb=c.get("openligadb", ""),
             wikipedia_en=c.get("wikipedia_en", ""),
             bluesky=c.get("bluesky", ""),
+            motto=c.get("motto", ""),
         )
         for c in data.get("clubs", [])
     ]

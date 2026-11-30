@@ -3,12 +3,14 @@
 # color: Akzentfarbe der Story-Karte (statt Logo) · openligadb: Teamname bei OpenLigaDB
 # wikipedia_en: Artikel mit "Current squad" (für die Spielerliste)
 # bluesky: offizieller Account (nur wenn geprüft)
+# motto: Text, der quer und oft wiederholt im Hintergrund der Karten steht (Vereinsfarbe, blass)
 
 clubs:
   - id: fcb
     name: FC Bayern
     aliases: ["FC Bayern", "Bayern München", "FC Bayern München", "Bayern", "FCB"]
     color: "#DC052D"
+    motto: "MIA SAN MIA"
     openligadb: "FC Bayern München"
     wikipedia_en: "FC Bayern Munich"
   - id: bvb

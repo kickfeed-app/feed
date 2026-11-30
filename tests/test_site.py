@@ -83,3 +83,11 @@ def test_coverage_counts(conn, index, rules, clubs, players, tmp_path):
     assert s1["count"] == 1 and s1["used"] == 1
     html, _ = render(conn, clubs, rules, tmp_path, players)
     assert "Abdeckung (letzte 7 Tage)" in html and "built-in method" not in html
+
+
+def test_bayern_cards_have_mia_san_mia_background():
+    from kickfeed import config
+    from kickfeed.site import club_backgrounds
+    css = str(club_backgrounds(config.load_clubs()))
+    assert '.card[data-club="fcb"]' in css and "MIA%20SAN%20MIA" in css
+    assert 'data-club="bvb"' not in css          # nur Vereine mit Motto
