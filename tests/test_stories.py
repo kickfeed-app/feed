@@ -55,7 +55,8 @@ def test_speculation_does_not_move_ladder(conn, index, rules):
     feed(conn, index, rules, "Lukas Brandt fällt aus", 50)
     assert feed(conn, index, rules, "Könnte Lukas Brandt am Samstag wieder im Kader stehen?", 10) == "update"
     s = story(conn, "svw-lukas-brandt")
-    assert s["symbol"] == "?" and s["ladder_status"] == "ausfall" and not s["closed"]
+    # vermutete Rückkehr = ↑ (gute Tendenz), Statusleiter bleibt aber bei "ausfall"
+    assert s["symbol"] == "↑" and s["ladder_status"] == "ausfall" and not s["closed"]
 
 
 def test_kader_closes_story_and_new_injury_creates_new_story(conn, index, rules):
@@ -111,3 +112,8 @@ def test_injured_sub_then_general_injury_is_duplicate(conn, index, rules):
     assert s["status"] == "verletzt_ausgewechselt"
     assert feed(conn, index, rules, "Tom Keller fällt zwei Wochen aus", 2) == "update"
     assert story(conn, "fcb-tom-keller")["status"] == "ausfall"
+
+
+def test_speculative_negative_stays_unclear(conn, index, rules):
+    feed(conn, index, rules, "Könnte Lukas Brandt am Samstag ausfallen?", 5)
+    assert story(conn, "svw-lukas-brandt")["symbol"] == "?"

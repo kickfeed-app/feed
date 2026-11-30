@@ -30,6 +30,11 @@ def story_key(f: Finding) -> str:
 def compute_symbol(f: Finding, prev_ladder: str | None, rules: Rules) -> str | None:
     """Symbol für einen Befund. None = keine Änderung gegenüber dem bisherigen Stand."""
     if f.speculative:
+        # Vermutete Rückkehr ("steht vor Kaderrückkehr", "dürfte wieder trainieren") ist trotzdem eine
+        # gute Nachricht: Spieler rückt näher an einen Einsatz -> ↑ (Andi, Korrektur #6 Olise).
+        # Die Statusleiter bewegt sich dabei nicht, erst eine Bestätigung zählt.
+        if not f.negated and f.status in POSITIVE_LADDER:
+            return "↑"
         return "?"
     if f.negated:
         if f.status in POSITIVE_LADDER or f.status == "sperre_abgesessen":
