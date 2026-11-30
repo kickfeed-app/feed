@@ -31,6 +31,8 @@ class Club:
     wikipedia_en: str = ""
     bluesky: str = ""
     motto: str = ""          # Text, der im Hintergrund der Karten wiederholt wird
+    motto_symbol: str = ""   # Zeichen zwischen den Motto-Schriftzügen (z. B. "$")
+    motto_symbol_color: str = "#FFD400"
 
 
 @dataclass
@@ -101,6 +103,8 @@ def load_clubs() -> list[Club]:
             wikipedia_en=c.get("wikipedia_en", ""),
             bluesky=c.get("bluesky", ""),
             motto=c.get("motto", ""),
+            motto_symbol=c.get("motto_symbol", ""),
+            motto_symbol_color=c.get("motto_symbol_color", "#FFD400"),
         )
         for c in data.get("clubs", [])
     ]

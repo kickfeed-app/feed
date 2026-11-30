@@ -302,22 +302,38 @@ def coverage(conn, clubs: list[Club], sources: list[Source], now: datetime, days
     return {"days": days, "clubs": by_club, "sources": by_source}
 
 
-def motto_background(text: str, color: str) -> str:
-    """Nahtlose SVG-Kachel als data-URL: Vereinsmotto waagerecht, Reihen versetzt.
+def motto_background(text: str, color: str, symbol: str = "", symbol_color: str = "#FFD400") -> str:
+    """Nahtlose SVG-Kachel als data-URL: Vereinsmotto waagerecht, Reihen versetzt,
+    optional ein Zeichen in jeder Lücke (gelb mit dünnem schwarzem Rand, z. B. "$").
 
     Die Schräglage kommt per CSS (gedrehtes ::before), so wird nichts an Kachelrändern abgeschnitten."""
     t = xml_escape(text)
     w, h, tw = 190, 40, 160            # Kachel, Textbreite (per textLength fest, damit es nahtlos ist)
-    row = (f'<text y="{{y}}" x="{{x}}" textLength="{tw}" lengthAdjust="spacingAndGlyphs">{t}</text>')
-    svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+    row = f'<text y="{{y}}" x="{{x}}" textLength="{tw}" lengthAdjust="spacingAndGlyphs">{t}</text>'
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         f'<g fill="{xml_escape(color)}" fill-opacity="0.11" '
-        'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="15">'
-        + row.format(x=0, y=16)
-        + row.format(x=w // 2, y=36) + row.format(x=w // 2 - w, y=36)
-        + '</g></svg>'
-    )
-    return "data:image/svg+xml," + quote(svg, safe="")
+        'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="15">',
+        row.format(x=0, y=16), row.format(x=w // 2, y=36), row.format(x=w // 2 - w, y=36),
+        "</g>",
+    ]
+    if symbol:
+        gap = (w - tw) // 2            # Mitte der Lücke hinter dem Schriftzug
+        spots = [(tw + gap, 17), (w // 2 - gap, 37)]
+        style = (f'fill="{xml_escape(symbol_color)}" stroke="#000" stroke-width="0.7" '
+                 'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="17" '
+                 'text-anchor="middle"')
+        parts.append('<g opacity="0.6">')
+        for x, y in spots:
+            if symbol == "$":
+                # Strich selbst zeichnen: im Schriftzeichen ist er zu dünn und wirkt wie ein "S"
+                parts.append(f'<rect x="{x - 1.3}" y="{y - 16}" width="2.6" height="19" rx="0.8" {style}/>')
+                parts.append(f'<text x="{x}" y="{y}" {style}>S</text>')
+            else:
+                parts.append(f'<text x="{x}" y="{y}" {style}>{xml_escape(symbol)}</text>')
+        parts.append("</g>")
+    parts.append("</svg>")
+    return "data:image/svg+xml," + quote("".join(parts), safe="")
 
 
 def club_backgrounds(clubs) -> Markup:
@@ -325,7 +341,9 @@ def club_backgrounds(clubs) -> Markup:
     rules = []
     for c in clubs:
         if c.motto and re.fullmatch(r"[a-z0-9]+", c.id) and re.fullmatch(r"#[0-9A-Fa-f]{3,8}", c.color):
-            rules.append(f'.card[data-club="{c.id}"]{{--motto:url("{motto_background(c.motto, c.color)}")}}')
+            rules.append(f'.card[data-club="{c.id}"]{{--motto:url("{motto_background(
+                c.motto, c.color, c.motto_symbol,
+                c.motto_symbol_color if re.fullmatch(r"#[0-9A-Fa-f]{3,8}", c.motto_symbol_color) else "#FFD400")}")}}')
     return Markup("\n".join(rules))
 
 
