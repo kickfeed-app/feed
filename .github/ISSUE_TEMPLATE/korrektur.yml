@@ -32,7 +32,7 @@ body:
     id: richtig
     attributes:
       label: Was ist richtig?
-      description: "Symbol: ↑ ↓ → ? (oder gut/schlecht/neutral/unklar). Status: z. B. Mannschaftstraining, Fällt aus, Fraglich, Im Kader. Spieler: voller Name. Duplikat: Story-ID der richtigen Karte (optional). Bei ausblenden/löschen leer lassen."
+      description: "Symbol: ↑ ↓ → ? (oder gut/schlecht/neutral/unklar). Status: z. B. Mannschaftstraining, Fällt aus, Fraglich, Im Kader – oder einfach in eigenen Worten, was auf der Karte stehen soll. Spieler: voller Name. Duplikat: Story-ID der richtigen Karte (optional). Bei ausblenden/löschen leer lassen."
   - type: textarea
     id: grund
     attributes:

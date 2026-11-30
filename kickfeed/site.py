@@ -60,6 +60,8 @@ def status_label(status: str, negated: bool, speculative: bool, rules: Rules, sp
         label = NEGATED_LABEL.get(status, "Nicht: " + (rules.status(status).label if rules.status(status) else status))
     elif specific:
         label = specific
+    elif status == "kader" and speculative:
+        return "Vor Kaderrückkehr"            # vermutete Rückkehr (Korrektur #6 Olise)
     else:
         rule = rules.status(status)
         label = rule.label if rule else status
@@ -163,6 +165,8 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                              bool(st["speculative"]) and not corrected, rules,
                              "" if corrected else st["label"])
         detail = "" if corrected else st["detail"]
+        if sid in ov.label:                   # eigener Anzeigetext aus Andis Korrektur
+            label, detail = ov.label[sid], ""
 
         events = conn.execute("SELECT * FROM story_events WHERE story_id = ? ORDER BY at", (sid,)).fetchall()
         history = [

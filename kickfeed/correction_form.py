@@ -79,6 +79,19 @@ def _status_key(value: str, rules: Rules) -> str | None:
     return aliases.get(v)
 
 
+def _strip_name(text: str, story, conn) -> str:
+    """'Michael Olise vor Kaderrückkehr' -> 'Vor Kaderrückkehr' (Name steht auf der Karte schon)."""
+    t = text.strip()
+    if story["player_id"]:
+        row = conn.execute("SELECT name FROM players WHERE id = ?", (story["player_id"],)).fetchone()
+        if row:
+            for name in (row["name"], row["name"].split()[-1]):
+                if fold(t).startswith(fold(name)):
+                    t = t[len(name):].lstrip(" ·:-–,")
+                    break
+    return (t[:1].upper() + t[1:])[:60].strip()
+
+
 def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Result:
     sid = fields.get("story", "").strip()
     if not sid:
@@ -98,9 +111,11 @@ def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Resu
     elif falsch == "status":
         richtig = _status_key(raw, rules) or ""
         if not richtig:
-            labels = ", ".join(s.label for s in rules.statuses)
-            return Result(False, f"Status `{raw}` verstehe ich nicht. Möglich: {labels}. "
-                          "Du kannst dieses Issue einfach bearbeiten, dann prüfe ich neu.")
+            # Kein bekannter Status: Andis Text wird als Anzeige übernommen (statt abzulehnen).
+            text = _strip_name(raw, story, conn)
+            if not text:
+                return Result(False, "Bitte unter „Was ist richtig?“ eintragen, was auf der Karte stehen soll.")
+            falsch, richtig = "anzeige", text
     elif falsch == "spieler":
         row = conn.execute("SELECT id FROM players WHERE lower(name) = lower(?)", (raw,)).fetchall()
         if len(row) != 1:
@@ -138,9 +153,10 @@ def append(path: Path, entry: dict) -> None:
 
 
 def describe(entry: dict) -> str:
-    what = {"symbol": "Symbol", "status": "Status", "spieler": "Spieler", "nicht_relevant": "ausgeblendet (nicht relevant)",
+    what = {"symbol": "Symbol", "status": "Status", "spieler": "Spieler", "anzeige": "Anzeige",
+            "nicht_relevant": "ausgeblendet (nicht relevant)",
             "duplikat": "als Duplikat ausgeblendet", "loeschen": "gelöscht"}[entry["falsch"]]
-    if "richtig" in entry and entry["falsch"] in ("symbol", "status", "spieler"):
+    if "richtig" in entry and entry["falsch"] in ("symbol", "status", "spieler", "anzeige"):
         return f"{what} → **{entry['richtig']}**"
     return what
 

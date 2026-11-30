@@ -14,7 +14,7 @@ from datetime import datetime
 
 from .timeutil import iso
 
-VALID_FIELDS = {"symbol", "status", "spieler", "nicht_relevant", "duplikat", "loeschen"}
+VALID_FIELDS = {"symbol", "status", "spieler", "nicht_relevant", "duplikat", "loeschen", "anzeige"}
 VALID_SYMBOLS = {"↑", "↓", "→", "?"}
 
 
@@ -25,6 +25,7 @@ class Overrides:
     player: dict[str, str] = field(default_factory=dict)
     hidden: set[str] = field(default_factory=set)
     merged_into: dict[str, str] = field(default_factory=dict)
+    label: dict[str, str] = field(default_factory=dict)      # eigener Anzeigetext (falsch: anzeige)
     problems: list[str] = field(default_factory=list)
 
 
@@ -59,6 +60,12 @@ def load(conn: sqlite3.Connection, entries: list[dict], now: datetime) -> Overri
         elif fld == "spieler":
             ov.player[sid] = val
             was = story["player_id"]
+        elif fld == "anzeige":                 # eigener Text statt automatischem Label
+            if not val:
+                ov.problems.append(f"Leere Anzeige für {sid}")
+                continue
+            ov.label[sid] = val
+            was = story["label"] or story["status"]
         elif fld == "duplikat":
             ov.hidden.add(sid)
             if val:

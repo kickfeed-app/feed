@@ -70,7 +70,7 @@ def test_blocked_source_disappears(conn, index, rules, clubs, players, tmp_path)
 def test_negated_label(rules):
     assert site.status_label("mannschaftstraining", True, False, rules) == "Nicht im Mannschaftstraining"
     assert site.status_label("ausfall", True, False, rules) == "Entwarnung"
-    assert site.status_label("kader", False, True, rules) == "Im Kader?"
+    assert site.status_label("kader", False, True, rules) == "Vor Kaderrückkehr"
 
 
 def test_coverage_counts(conn, index, rules, clubs, players, tmp_path):
