@@ -323,7 +323,7 @@ def motto_background(text: str, color: str, symbol: str = "", symbol_color: str 
         style = (f'fill="{xml_escape(symbol_color)}" stroke="#000" stroke-width="0.7" '
                  'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="17" '
                  'text-anchor="middle"')
-        parts.append('<g opacity="0.6">')
+        parts.append('<g opacity="0.3">')     # dezent, nicht grell (Andi, 01.12.)
         for x, y in spots:
             if symbol == "$":
                 # Strich selbst zeichnen: im Schriftzeichen ist er zu dünn und wirkt wie ein "S"
