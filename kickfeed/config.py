@@ -45,7 +45,20 @@ class Source:
 
     @property
     def allowed(self) -> bool:
+        # KICKFEED_KOMMERZIELL=1: Quellen mit "kommerziell: nein" werden abgeschaltet (Schalter für einen Start mit Geld)
+        if os.environ.get("KICKFEED_KOMMERZIELL") == "1" and not self.commercial_ok:
+            return False
         return self.status == "erlaubt"
+
+    @property
+    def low_trust(self) -> bool:
+        """vertrauen: niedrig (Fanseiten) -> Meldung erscheint erst, wenn eine zweite Quelle sie bestätigt."""
+        return str(self.raw.get("vertrauen", "hoch")).lower() == "niedrig"
+
+    @property
+    def commercial_ok(self) -> bool:
+        """kommerziell: nein -> vor einem kommerziellen Start abschalten (z. B. Spiegel-Bots, Fanseiten)."""
+        return str(self.raw.get("kommerziell", "ja")).lower() not in ("nein", "false", "no")
 
 
 @dataclass

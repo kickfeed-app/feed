@@ -235,7 +235,7 @@ def reset_processing(conn) -> int:
 
     Rohmeldungen, Korrekturen, Fehlerprotokoll, Spieler und Spielplan bleiben erhalten.
     """
-    for table in ("story_players", "story_events", "story_sources", "stories", "decisions"):
+    for table in ("story_players", "story_events", "story_sources", "stories", "decisions", "pending_findings"):
         conn.execute(f"DELETE FROM {table}")
     # Sport1-Spiegeladresse (wp.sport1.de): doppelte Rohmeldungen entfernen, Rest umschreiben
     www, wp = "https://www.sport1.de/", "https://wp.sport1.de/"
@@ -281,12 +281,17 @@ def _apply_squads(conn, item, findings, rules, now, decision_list):
 
 def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]:
     allowed = {s.id for s in sources if s.allowed}
+    low_trust = {s.id for s in sources if s.low_trust}
     counts: dict[str, int] = {}
     rows = conn.execute("SELECT * FROM raw_items WHERE processed = 0 ORDER BY published_at, id").fetchall()
     for item in rows:
+        low = item["source_id"] in low_trust
         if item["source_id"] not in allowed:
             stories.log_skip(conn, item, "gesperrte_quelle", "Quelle ist nicht freigegeben", now)
             decision_list = ["gesperrte_quelle"]
+        elif low and lineup.detect(item["title"], item["body"], index, rules, item["club_hint"]):
+            stories.log_skip(conn, item, "irrelevant", "Startelf nur aus vertrauenswürdigen Quellen", now)
+            decision_list = ["irrelevant"]
         elif (lu := lineup.detect(item["title"], item["body"], index, rules, item["club_hint"])):
             returning = {p for p in lu.player_ids if stories.is_returning(conn, p, rules)}
             decision_list = [stories.apply_squad(conn, item, lu.club_id, lu.player_ids, returning, rules, now,
@@ -304,10 +309,19 @@ def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]
                 decision_list = []
                 findings = a.findings
                 if _is_squad_list(findings, rules):
-                    findings = _apply_squads(conn, item, findings, rules, now, decision_list)
+                    if low:                        # Kaderlisten nur aus vertrauenswürdigen Quellen
+                        findings = []
+                        stories.log_skip(conn, item, "irrelevant", "Kaderliste nur aus vertrauenswürdigen Quellen", now)
+                        decision_list.append("irrelevant")
+                    else:
+                        findings = _apply_squads(conn, item, findings, rules, now, decision_list)
                 for f in findings:
                     who = index.players[f.player_id].name if f.player_id else "trainer"
-                    decision_list.append(stories.apply(conn, item, f, rules, who, now))
+                    if low:
+                        decision_list.append(stories.apply_unconfirmed(conn, item, f, rules, who, now))
+                    else:
+                        decision_list.append(stories.apply(conn, item, f, rules, who, now))
+                        stories.attach_pending(conn, f, now)
         conn.execute("UPDATE raw_items SET processed = 1 WHERE id = ?", (item["id"],))
         for d in decision_list:
             counts[d] = counts.get(d, 0) + 1

@@ -10,6 +10,9 @@ Regeln (aus dem Konzept):
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
+
 import sqlite3
 from datetime import datetime, timedelta
 
@@ -118,6 +121,74 @@ def _refresh_details(conn, story, f: Finding) -> None:
         )
     if f.label and not story["label"]:
         conn.execute("UPDATE stories SET label = ? WHERE id = ?", (f.label, story["id"]))
+
+
+# ---------------------------------------------------------------------------
+# Quellen mit niedrigem Vertrauen (Fanseiten): erst ab zweiter unabhängiger Quelle
+# ---------------------------------------------------------------------------
+WAITING = "wartet"
+
+
+def _open_story(conn, key: str):
+    return conn.execute(
+        "SELECT * FROM stories WHERE story_key = ? AND archived = 0 AND closed = 0 ORDER BY updated_at DESC LIMIT 1",
+        (key,),
+    ).fetchone()
+
+
+def apply_unconfirmed(conn: sqlite3.Connection, item, f: Finding, rules: Rules, who: str, now: datetime) -> str:
+    """Befund aus einer Quelle mit niedrigem Vertrauen.
+
+    - Bestätigt er einen schon bekannten Stand: normal übernehmen (Quelle kommt dazu).
+    - Meldet eine ANDERE Quelle dasselbe (innerhalb des Duplikat-Fensters): beide übernehmen.
+    - Sonst: warten, bis eine zweite Quelle dasselbe meldet.
+    """
+    key = story_key(f)
+    story = _open_story(conn, key)
+    if story and story["status"] == f.status and bool(story["negated"]) == f.negated:
+        return apply(conn, item, f, rules, who, now)
+
+    pub = parse_iso(item["published_at"])
+    window = timedelta(hours=float(rules.thresholds.get("duplicate_window_hours", 48)))
+    others = conn.execute(
+        """SELECT * FROM pending_findings WHERE story_key = ? AND status = ? AND negated = ? AND source_id != ?
+           AND published_at >= ? ORDER BY published_at""",
+        (key, f.status, int(f.negated), item["source_id"], iso(pub - window)),
+    ).fetchall()
+    if others:
+        first = others[0]
+        item0 = conn.execute("SELECT * FROM raw_items WHERE id = ?", (first["item_id"],)).fetchone()
+        f0 = Finding(**json.loads(first["finding"]))
+        d0 = apply(conn, item0, f0, rules, first["who"], now)
+        d1 = apply(conn, item, f, rules, who, now)
+        conn.execute("DELETE FROM pending_findings WHERE story_key = ? AND status = ?", (key, f.status))
+        return d0 if d0 in ("neu", "update") else d1
+
+    conn.execute(
+        """INSERT INTO pending_findings(item_id, source_id, story_key, status, negated, finding, who,
+                                        published_at, created_at) VALUES(?,?,?,?,?,?,?,?,?)""",
+        (item["id"], item["source_id"], key, f.status, int(f.negated), json.dumps(asdict(f), ensure_ascii=False),
+         who, item["published_at"], iso(now)),
+    )
+    _log(conn, item, f, WAITING, "nur eine Quelle mit niedrigem Vertrauen, wartet auf Bestätigung; "
+         + "; ".join(f.reasons), None, now)
+    return WAITING
+
+
+def attach_pending(conn: sqlite3.Connection, f: Finding, now: datetime) -> None:
+    """Vertrauenswürdige Quelle meldet etwas, das eine Fanseite schon hatte: Fanseite als Quelle anhängen."""
+    key = story_key(f)
+    story = _open_story(conn, key)
+    if not story or story["status"] != f.status:
+        return
+    rows = conn.execute("SELECT * FROM pending_findings WHERE story_key = ? AND status = ? AND negated = ?",
+                        (key, f.status, int(f.negated))).fetchall()
+    for r in rows:
+        item = conn.execute("SELECT * FROM raw_items WHERE id = ?", (r["item_id"],)).fetchone()
+        if item:
+            _add_source(conn, story["id"], item, now)
+    if rows:
+        conn.execute("DELETE FROM pending_findings WHERE story_key = ? AND status = ?", (key, f.status))
 
 
 def log_skip(conn, item, decision: str, reason: str, now: datetime) -> None:

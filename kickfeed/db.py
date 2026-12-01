@@ -75,6 +75,21 @@ CREATE TABLE IF NOT EXISTS seen_urls (
     PRIMARY KEY (source_id, url)
 );
 
+-- Befunde aus Quellen mit niedrigem Vertrauen (Fanseiten), die noch auf eine zweite,
+-- unabhängige Quelle warten. Erst dann wird daraus eine Karte.
+CREATE TABLE IF NOT EXISTS pending_findings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER NOT NULL,
+    source_id TEXT NOT NULL,
+    story_key TEXT NOT NULL,
+    status TEXT NOT NULL,
+    negated INTEGER NOT NULL DEFAULT 0,
+    finding TEXT NOT NULL,           -- Befund als JSON
+    who TEXT NOT NULL,
+    published_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS story_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     story_id TEXT NOT NULL,

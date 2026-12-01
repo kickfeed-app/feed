@@ -30,6 +30,8 @@ jobs:
           mkdir -p data && gunzip -c /tmp/daten/kickfeed.db.gz > data/kickfeed.db
       - name: Suchen und bewerten
         run: python -m kickfeed bskyscan
+      - name: Bericht ausgeben
+        run: cat scan/bluesky-scan.md
       - uses: actions/upload-artifact@v4
         with:
           name: bluesky-scan
