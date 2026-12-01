@@ -34,6 +34,7 @@ LABELS = {
 FALSCH = {
     "Symbol ist falsch": "symbol",
     "Status ist falsch": "status",
+    "Detailzeile ist falsch": "detail",
     "Falscher Spieler": "spieler",
     "Nicht relevant (ausblenden)": "nicht_relevant",
     "Doppelt (Duplikat)": "duplikat",
@@ -79,7 +80,7 @@ def _status_key(value: str, rules: Rules) -> str | None:
     return aliases.get(v)
 
 
-def _strip_name(text: str, story, conn) -> str:
+def _strip_name(text: str, story, conn, cut: bool = True) -> str:
     """'Michael Olise vor Kaderrückkehr' -> 'Vor Kaderrückkehr' (Name steht auf der Karte schon)."""
     t = text.strip()
     if story["player_id"]:
@@ -89,7 +90,30 @@ def _strip_name(text: str, story, conn) -> str:
                 if fold(t).startswith(fold(name)):
                     t = t[len(name):].lstrip(" ·:-–,")
                     break
-    return (t[:1].upper() + t[1:])[:60].strip()
+    t = t[:1].upper() + t[1:]
+    return t[:60].strip() if cut else t.strip()
+
+
+_EXPLAIN_WORDS = {"ist", "sind", "war", "weil", "untertrieben", "übertrieben", "eigentlich", "sondern", "stimmt"}
+MAX_CARD_WORDS = 6
+
+
+def _looks_like_explanation(text: str) -> bool:
+    """Ein ganzer Satz mit Begründung statt kurzem Kartentext (Potulski #7, 12/2026)."""
+    words = re.findall(r"[\wäöüÄÖÜß-]+", text)
+    if len(words) > MAX_CARD_WORDS:
+        return True
+    if re.search(r"[.!?]\s+\S", text):          # zwei Sätze
+        return True
+    return bool({w.lower() for w in words} & _EXPLAIN_WORDS)
+
+
+EXPLAIN_HINT = (
+    "Unter „Was ist richtig?“ steht ein ganzer Satz bzw. eine Begründung. Dort bitte nur den **kurzen Text** "
+    "eintragen, der auf der Karte stehen soll, z. B. „Fällt aus“ oder bei der Detailzeile "
+    "„Schwere Oberschenkelverletzung · längere Zeit“. Die Begründung gehört in „Kommentar“. "
+    "Issue einfach bearbeiten, dann prüfe ich neu."
+)
 
 
 def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Result:
@@ -111,11 +135,22 @@ def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Resu
     elif falsch == "status":
         richtig = _status_key(raw, rules) or ""
         if not richtig:
-            # Kein bekannter Status: Andis Text wird als Anzeige übernommen (statt abzulehnen).
+            # Kein bekannter Status: Andis Text wird als Anzeige übernommen (statt abzulehnen),
+            # aber nur, wenn es nach Kartentext aussieht und nicht nach einer Erklärung.
+            if _looks_like_explanation(_strip_name(raw, story, conn, cut=False)):
+                return Result(False, EXPLAIN_HINT)
             text = _strip_name(raw, story, conn)
             if not text:
                 return Result(False, "Bitte unter „Was ist richtig?“ eintragen, was auf der Karte stehen soll.")
             falsch, richtig = "anzeige", text
+    elif falsch == "detail":
+        text = _strip_name(raw, story, conn, cut=False)
+        if not text:
+            return Result(False, "Bitte unter „Was ist richtig?“ die richtige Detailzeile eintragen, "
+                          "z. B. „Muskelfaserriss · 3 Wochen“.")
+        if _looks_like_explanation(text.replace("·", " ")):
+            return Result(False, EXPLAIN_HINT)
+        richtig = _strip_name(raw, story, conn)
     elif falsch == "spieler":
         row = conn.execute("SELECT id FROM players WHERE lower(name) = lower(?)", (raw,)).fetchall()
         if len(row) != 1:
@@ -154,9 +189,10 @@ def append(path: Path, entry: dict) -> None:
 
 def describe(entry: dict) -> str:
     what = {"symbol": "Symbol", "status": "Status", "spieler": "Spieler", "anzeige": "Anzeige",
+            "detail": "Detailzeile",
             "nicht_relevant": "ausgeblendet (nicht relevant)",
             "duplikat": "als Duplikat ausgeblendet", "loeschen": "gelöscht"}[entry["falsch"]]
-    if "richtig" in entry and entry["falsch"] in ("symbol", "status", "spieler", "anzeige"):
+    if "richtig" in entry and entry["falsch"] in ("symbol", "status", "spieler", "anzeige", "detail"):
         return f"{what} → **{entry['richtig']}**"
     return what
 

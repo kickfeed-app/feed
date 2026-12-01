@@ -124,3 +124,25 @@ def test_unknown_status_becomes_own_label(conn, index, rules, clubs, players, tm
 def test_speculative_return_label(rules):
     assert site.status_label("kader", False, True, rules) == "Vor Kaderrückkehr"
     assert site.status_label("kader", False, False, rules) == "Im Kader"
+
+
+def test_explanation_is_not_taken_as_card_text(conn, index, rules):
+    # Potulski #7 (12/2026): ein erklärender Satz wurde wörtlich zum Kartentitel
+    sid = setup_story(conn, index, rules)
+    for falsch in ("Status ist falsch", "Detailzeile ist falsch"):
+        r = correction_form.build_entry(correction_form.parse_body(body(
+            sid, falsch, "Tom Keller hat eine schwere Oberschenkelverletzung. Oberschenkelprobleme ist untertrieben.")),
+            conn, rules, date(2026, 12, 1))
+        assert not r.ok and "kurzen Text" in r.message
+
+
+def test_detail_correction_keeps_label(conn, index, rules, clubs, players, tmp_path):
+    sid = setup_story(conn, index, rules)
+    r = correction_form.build_entry(correction_form.parse_body(body(
+        sid, "Detailzeile ist falsch", "Schwere Oberschenkelverletzung · längere Zeit")), conn, rules, date(2026, 12, 1))
+    assert r.ok and r.entry["falsch"] == "detail"
+    ov = corrections.load(conn, [r.entry], NOW)
+    assert ov.detail[sid] == "Schwere Oberschenkelverletzung · längere Zeit"
+    names = {p.id: p.name for p in players}
+    html = site.build(conn, clubs, config.load_sources(), rules, ov, names, NOW, tmp_path / "s").read_text()
+    assert "Schwere Oberschenkelverletzung · längere Zeit" in html and "Fällt aus" in html

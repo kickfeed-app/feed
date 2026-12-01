@@ -22,6 +22,7 @@ body:
       options:
         - Symbol ist falsch
         - Status ist falsch
+        - Detailzeile ist falsch
         - Falscher Spieler
         - Nicht relevant (ausblenden)
         - Doppelt (Duplikat)
@@ -32,7 +33,7 @@ body:
     id: richtig
     attributes:
       label: Was ist richtig?
-      description: "Symbol: ↑ ↓ → ? (oder gut/schlecht/neutral/unklar). Status: z. B. Mannschaftstraining, Fällt aus, Fraglich, Im Kader – oder einfach in eigenen Worten, was auf der Karte stehen soll. Spieler: voller Name. Duplikat: Story-ID der richtigen Karte (optional). Bei ausblenden/löschen leer lassen."
+      description: "Nur der kurze Text, der auf der Karte stehen soll (Begründung bitte in „Kommentar“). Symbol: ↑ ↓ → ? (oder gut/schlecht/neutral/unklar). Status (fett hinter dem Namen): z. B. Mannschaftstraining, Fällt aus, Fraglich, Im Kader – oder eigene kurze Worte. Detailzeile (darunter): z. B. Schwere Oberschenkelverletzung · längere Zeit. Spieler: voller Name. Duplikat: Story-ID der richtigen Karte (optional). Bei ausblenden/löschen leer lassen."
   - type: textarea
     id: grund
     attributes:

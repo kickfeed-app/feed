@@ -169,7 +169,9 @@ def collect(conn, clubs: list[Club], sources: list[Source], rules: Rules, ov: Ov
                              "" if corrected else st["label"])
         detail = "" if corrected else st["detail"]
         if sid in ov.label:                   # eigener Anzeigetext aus Andis Korrektur
-            label, detail = ov.label[sid], ""
+            label = ov.label[sid]
+        if sid in ov.detail:                  # eigene Detailzeile aus Andis Korrektur
+            detail = ov.detail[sid]
 
         events = conn.execute("SELECT * FROM story_events WHERE story_id = ? ORDER BY at", (sid,)).fetchall()
         history = [
