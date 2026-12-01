@@ -143,6 +143,62 @@ sources:
   # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
   # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
 
+  # --- Fanseiten und Spiegel-Bots (Andi, 01.12.2026) ---------------------------------------
+  # Gefunden mit dem Workflow "Bluesky-Konten suchen" (nur Konten, die sich einem Verein widmen,
+  # keine privaten Einzelpersonen). kommerziell: nein -> mit KICKFEED_KOMMERZIELL=1 abgeschaltet.
+  # vertrauen: niedrig -> Meldung erscheint erst, wenn eine zweite, unabhängige Quelle dasselbe meldet.
+  - id: bsky_bvb_newsblog
+    name: BVB Newsblog (Bluesky)
+    type: bluesky
+    min_interval_minutes: 10
+    handle: "bvb-newsblog.bsky.social"
+    club: bvb
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "Sammelt Gerüchte, Transfers und News zum BVB (laut Profil 'third-party mirror'). Scan 01.12.: 67 Posts/30 Tage, 7 mit Meldung."
+
+  - id: bsky_schwatzgelb
+    name: schwatzgelb.de (Bluesky)
+    type: bluesky
+    handle: "schwatzgelb.de"
+    club: bvb
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "BVB-Fanmagazin. Scan 01.12.: 39 Posts/30 Tage."
+
+  - id: bsky_worum
+    name: Worum.org (Bluesky)
+    type: bluesky
+    min_interval_minutes: 10
+    handle: "worum.bsky.social"
+    club: svw
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "Größte inoffizielle Werder-Community. Scan 01.12.: 98 Posts/30 Tage, 15 mit Meldung."
+
+  - id: bsky_rbfans
+    name: RB-Fans.de (Bluesky)
+    type: bluesky
+    handle: "rb-fans.de"
+    club: rbl
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "RB-Leipzig-Fancommunity mit Fanticker. Scan 01.12.: 48 Posts/30 Tage."
+
+  - id: bsky_vfb_spiegel
+    name: VfB Stuttgart News (Bluesky-Spiegel)
+    type: bluesky
+    min_interval_minutes: 10
+    handle: "vfb-stuttgart.bsky.social"
+    club: vfb
+    status: erlaubt
+    kommerziell: nein
+    notes: "Fan-Account, übernimmt laut Profil die offiziellen VfB-Posts von X. Inhalt = Verein, daher normales Vertrauen; vor kommerziellem Start abschalten."
+
   - id: bsky_eintracht
     name: Eintracht Frankfurt (Bluesky)
     type: bluesky
