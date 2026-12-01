@@ -166,6 +166,7 @@ statuses:
       - "saison-?aus"
       - "\\bausfall\\b"
       - "muss passen"
+      - "\\b(länger|lange|wochenlang|monatelang|vorerst) ohne\\b"   # "Mainz länger ohne Potulski" (12/2026)
       - "gehirnerschütterung"
       - "erkrankt"
       - "\\binfekt"
@@ -327,13 +328,21 @@ details:
     Meniskus: ["meniskus"]
     Knochenbruch: ["\\bbruch\\b", "gebrochen", "fraktur"]
     Gehirnerschütterung: ["gehirnerschütterung"]
-    Knieprobleme: ["knieverletzung", "knieprobleme", "\\bknie\\b"]
+    # "…verletzung" vor "…probleme": steht im Text ausdrücklich Verletzung, zeigen wir das auch (Potulski, 12/2026)
+    Knieverletzung: ["knieverletzung"]
+    Knieprobleme: ["knieprobleme", "\\bknie\\b"]
     Sprunggelenk: ["sprunggelenk", "knöchel", "syndesmose"]
+    Oberschenkelverletzung: ["oberschenkelverletzung"]
     Oberschenkelprobleme: ["oberschenkel"]
+    Wadenverletzung: ["wadenverletzung"]
     Wadenprobleme: ["wade\\b", "waden"]
+    Adduktorenverletzung: ["adduktorenverletzung"]
     Adduktorenprobleme: ["adduktoren"]
+    Leistenverletzung: ["leistenverletzung"]
     Leistenprobleme: ["leiste"]
+    Hüftverletzung: ["hüftverletzung"]
     Hüftprobleme: ["hüfte"]
+    Rückenverletzung: ["rückenverletzung"]
     Rückenprobleme: ["rücken"]
     Schulterverletzung: ["schulter"]
     Prellung: ["prellung"]
@@ -351,6 +360,9 @@ details:
     mehrere Monate: ["monatelang", "mehrere monate", "einige monate"]
     mehrere Wochen: ["wochenlang", "mehrere wochen", "einige wochen"]
     wenige Tage: ["wenige tage", "einige tage"]
+    längere Zeit: ["länger(?:e|en)? zeit", "länger ohne", "länger aus", "längerfristig", "langfristig", "\\blange pause"]
+  # "schwere Oberschenkelverletzung": Wort bis 2 Wörter vor der Verletzung -> "Schwere …"
+  severity: ["schwer", "schwere", "schweren", "schwerer", "schwerwiegende", "schwerwiegenden", "heftige", "heftigen"]
   # Wörter direkt vor einer Zahl, bei denen die Zahl KEINE Ausfalldauer ist ("nach drei Spielen")
   duration_skip_before: ["nach", "in", "seit", "vor", "den", "letzten", "ersten", "von"]
   # Art des Transfers

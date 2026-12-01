@@ -61,6 +61,7 @@ def _compiled(rules_id: int, rules: Rules) -> dict:
         "suspensions": table("suspensions"),
         "durations": table("durations"),
         "skip": {w.lower() for w in d.get("duration_skip_before") or []},
+        "severity": {w.lower() for w in d.get("severity") or []},
         "loan": plain("transfer_loan"),
         "sacked": plain("coach_sacked"),
         "new": plain("coach_new"),
@@ -68,14 +69,34 @@ def _compiled(rules_id: int, rules: Rules) -> dict:
     return _CACHE[rules_id]
 
 
-def _first_label(text: str, table) -> str:
+def _first_match(text: str, table) -> tuple[int, str] | None:
+    """Frühester Treffer (Position, Anzeige); bei gleicher Position gewinnt der frühere Tabelleneintrag."""
     best = None
     for label, pats in table:
         for rx in pats:
             m = rx.search(text)
             if m and (best is None or m.start() < best[0]):
                 best = (m.start(), label)
+    return best
+
+
+def _first_label(text: str, table) -> str:
+    best = _first_match(text, table)
     return best[1] if best else ""
+
+
+_FEMININE_OR_PLURAL = ("verletzung", "probleme", "zerrung", "prellung", "operation", "erschütterung")
+_MASCULINE = ("riss", "bruch", "infekt", "meniskus")
+
+
+def _with_severity(injury: str) -> str:
+    """"Oberschenkelverletzung" -> "Schwere Oberschenkelverletzung", "Kreuzbandriss" -> "Schwerer Kreuzbandriss"."""
+    low = injury.lower()
+    if low.endswith(_FEMININE_OR_PLURAL):
+        return f"Schwere {injury}"
+    if low.endswith(_MASCULINE):
+        return f"Schwerer {injury}"
+    return f"{injury} (schwer)"
 
 
 def _num(token: str) -> int | None:
@@ -109,8 +130,11 @@ def extract(status: str, category: str, text: str, speculative: bool, rules: Rul
     label = ""
 
     if category == "verfuegbarkeit" and status in ("ausfall", "fraglich", "reha", "verletzt", "verletzt_ausgewechselt"):
-        injury = _first_label(text, c["injuries"])
+        hit = _first_match(text, c["injuries"])
+        injury = hit[1] if hit else ""
         if injury and not (injury == "Operation" and status == "fraglich"):
+            if status != "fraglich" and set(words_before(text, hit[0], 2)) & c["severity"]:
+                injury = _with_severity(injury)
             parts.append(injury)
         if status == "ausfall":
             dur = duration(text, rules)

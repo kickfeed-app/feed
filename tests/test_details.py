@@ -19,6 +19,15 @@ def one(index, rules, title, body="", hint=None):
     ("Lukas Brandt fällt wochenlang aus", "mehrere Wochen"),
     ("Tom Keller fehlt mit einem Infekt", "Infekt"),
     ("Lukas Brandt fällt aus", ""),
+    # Potulski (Mainz), 12/2026: Schwere und "längere Zeit" fehlten, "Oberschenkelprobleme" untertrieb
+    ("Oberschenkelverletzung: Lukas Brandt fällt längere Zeit aus", "Oberschenkelverletzung · längere Zeit"),
+    ("Schwere Oberschenkelverletzung: Lukas Brandt fällt länger aus",
+     "Schwere Oberschenkelverletzung · längere Zeit"),
+    ("Lukas Brandt fällt mit schwerem Kreuzbandriss aus", "Kreuzbandriss"),
+    ("Lukas Brandt fällt mit einem schweren Kreuzbandriss aus", "Schwerer Kreuzbandriss"),
+    ("Tom Keller fällt mit Oberschenkelproblemen aus", "Oberschenkelprobleme"),
+    ("Schwere Oberschenkelverletzung: Bayern länger ohne Tom Keller",
+     "Schwere Oberschenkelverletzung · längere Zeit"),
 ])
 def test_injury_details(index, rules, title, detail):
     f = one(index, rules, title)
