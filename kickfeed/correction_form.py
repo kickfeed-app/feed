@@ -169,6 +169,11 @@ def build_entry(fields: dict[str, str], conn, rules: Rules, today: date) -> Resu
     entry = {"story": sid, "falsch": falsch}
     if richtig:
         entry["richtig"] = richtig
+    first = conn.execute(
+        """SELECT r.id FROM story_sources s JOIN raw_items r ON r.id = s.item_id
+           WHERE s.story_id = ? ORDER BY r.published_at LIMIT 1""", (sid,)).fetchone()
+    if first:
+        entry["meldung_id"] = first["id"]          # die KI lernt mit dieser Meldung als Beispiel
     entry["grund"] = fields.get("grund", "").strip() or "per ✎-Formular"
     entry["datum"] = today.isoformat()
     return Result(True, "ok", entry)

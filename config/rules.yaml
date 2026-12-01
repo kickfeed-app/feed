@@ -417,3 +417,17 @@ lineup:
                        "testspiel", "freundschaftsspiel", "\\btest gegen", "länderspiel", "nationalmannschaft",
                        "\\bu ?\\d\\d\\b", "frauen", "zweite mannschaft", "\\bii\\b"]
 
+
+# ---------------------------------------------------------------------------
+# KI-Auswertung (Lernen Stufe 1, kickfeed/llm.py). Anbieter: Groq (Gratis-Kontingent,
+# kein Training mit unseren Daten). Schlüssel als GitHub-Secret GROQ_API_KEY.
+#   modus: aus | schatten (KI bewertet nur, Feed unverändert, Abgleich im Admin-Modus)
+# Die KI bekommt automatisch Andis Korrekturen (korrekturen.yaml) und config/ki_beispiele.yaml mit.
+# ---------------------------------------------------------------------------
+ki:
+  modus: schatten
+  modell: "openai/gpt-oss-120b"
+  pro_anfrage: 8            # Meldungen pro Anfrage (spart Tokens: Regeln/Beispiele nur einmal)
+  max_pro_lauf: 40
+  max_pro_tag: 300          # Gratis-Limit: 1.000 Anfragen / 200.000 Tokens pro Tag
+  max_korrektur_beispiele: 25

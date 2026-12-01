@@ -56,3 +56,10 @@ def get(url: str, *, params: dict | None = None, check_robots: bool = True, retr
             if attempt < retries:
                 time.sleep(2)
     raise last_exc  # type: ignore[misc]
+
+
+def post(url: str, *, json: dict, headers: dict | None = None, timeout: float = 60) -> requests.Response:
+    """POST an eine API (z. B. KI-Auswertung). Kein robots.txt, kein zweiter Versuch (Limits schonen)."""
+    resp = _session.post(url, json=json, headers=headers or {}, timeout=timeout)
+    resp.raise_for_status()
+    return resp

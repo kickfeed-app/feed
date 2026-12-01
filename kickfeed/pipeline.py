@@ -7,7 +7,7 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, corrections, db, lineup, site, stories
+from . import config, corrections, db, lineup, llm, site, stories
 from .extract import Finding, analyze
 from .fetchers import RawItem, article, bluesky, club_sitemap, mastodon, openligadb, rss, sport1, wikipedia
 from .players import Index, Player, make_player
@@ -227,7 +227,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "16"
+PROCESSING_VERSION = "17"
 
 
 def reset_processing(conn) -> int:
@@ -364,14 +364,17 @@ def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None =
 
         counts = process(conn, index, rules, sources, now)
         archived = stories.archive_old(conn, rules, now)
-        ov = corrections.load(conn, config.load_corrections(), now)
+        corr_entries = config.load_corrections()
+        ki = llm.review(conn, index, rules, corr_entries, config.ROOT / "config" / "ki_beispiele.yaml", now) \
+            if fetch else {"ki": "nur Bau"}
+        ov = corrections.load(conn, corr_entries, now)
         for p in ov.problems:
             log.warning(p)
         names = {p.id: p.name for p in players}
         page = site.build(conn, clubs, sources, rules, ov, names, now, out_dir, demo=demo)
         db.set_meta(conn, "last_run", iso(now))
         conn.commit()
-        summary = {"entscheidungen": counts, "archiviert": archived, "spieler": len(players),
+        summary = {"entscheidungen": counts, "archiviert": archived, "spieler": len(players), "ki": ki,
                    "korrektur_probleme": ov.problems, "seite": str(page)}
         log.info("Fertig: %s", summary)
         return summary

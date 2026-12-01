@@ -353,6 +353,13 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
     stories = collect(conn, clubs, sources, rules, ov, players, now)
     src_health = health(conn, sources, rules, now)
     cov = coverage(conn, clubs, sources, now)
+    from . import llm
+    ki = llm.disagreements(conn, now, names=players, rules=rules)
+    ki["modus"] = llm.settings(rules)["modus"]
+    ki["wartet"] = conn.execute("SELECT COUNT(*) FROM pending_findings").fetchone()[0]
+    src_names = {s.id: s.name for s in sources}
+    for d in ki["uneinig"]:
+        d["quelle"] = src_names.get(d["quelle"], d["quelle"])
     present_clubs = [c for c in clubs if any(s["club_id"] == c.id for s in stories)]
     present_cats = [(k, v) for k, v in CATEGORY_LABEL.items() if any(s["category"] == k for s in stories)]
 
@@ -363,6 +370,7 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
         categories=present_cats,
         health=src_health,
         coverage=cov,
+        ki=ki,
         asset_v=_asset_version(),
         club_css=club_backgrounds(clubs),
         warnings=[h for h in src_health if not h["ok"]],

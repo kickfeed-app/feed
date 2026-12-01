@@ -66,7 +66,8 @@ def test_run_appends_and_feed_uses_it(conn, index, rules, clubs, players, tmp_pa
     text = ypath.read_text(encoding="utf-8")
     assert text.startswith("# Kommentar oben bleibt erhalten")
     entries = yaml.safe_load(text)["korrekturen"]
-    assert entries == [{"story": sid, "falsch": "nicht_relevant", "grund": "Werbetext", "datum": "2026-11-29"}]
+    assert entries == [{"story": sid, "falsch": "nicht_relevant", "meldung_id": 1, "grund": "Werbetext",
+                        "datum": "2026-11-29"}]      # meldung_id: die KI lernt mit dieser Meldung
     ov = corrections.load(conn, entries, NOW)
     assert sid in ov.hidden and not ov.problems
 

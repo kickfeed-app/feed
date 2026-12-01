@@ -121,6 +121,15 @@ CREATE TABLE IF NOT EXISTS decisions (
     created_at TEXT NOT NULL
 );
 
+-- KI-Auswertung (llm.py): Ergebnis je Meldung und ob es mit den Regeln übereinstimmt
+CREATE TABLE IF NOT EXISTS llm_reviews (
+    item_id INTEGER PRIMARY KEY,
+    model TEXT NOT NULL,
+    result TEXT NOT NULL,            -- JSON: [{player_id, status, verneint, vermutung, detail}]
+    agree INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS corrections (
     hash TEXT PRIMARY KEY,
     story_id TEXT NOT NULL,
@@ -181,6 +190,7 @@ ADDED_COLUMNS = {
     "stories": {"label": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
     "story_events": {"label": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
     "source_health": {"first_attempt": "TEXT"},
+    "decisions": {"status": "TEXT NOT NULL DEFAULT ''"},
 }
 
 

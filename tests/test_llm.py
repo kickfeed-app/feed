@@ -1,0 +1,54 @@
+"""KI-Auswertung: Prompt, Abbildung der Antwort, Schattenmodus ohne Einfluss auf den Feed."""
+
+import json
+
+from kickfeed import config, llm
+from kickfeed.fetchers import RawItem
+from kickfeed.pipeline import process, store_items
+
+from .conftest import NOW, hours_ago
+
+
+def _setup(conn, index, rules):
+    store_items(conn, [RawItem("sport1", "k1", "https://www.sport1.de/k1", "Wir wechseln: Tom Keller kommt für Lukas Brandt",
+                               "", hours_ago(2)),
+                       RawItem("sport1", "k2", "https://www.sport1.de/k2", "Tom Keller fällt mit Muskelfaserriss aus",
+                               "", hours_ago(1))], NOW, 30)
+    process(conn, index, rules, config.load_sources(), NOW)
+
+
+def test_off_without_key(conn, index, rules, tmp_path):
+    assert llm.review(conn, index, rules, [], tmp_path / "x.yaml", NOW, key="")["ki"] == "kein Schlüssel"
+
+
+def test_prompt_contains_examples_and_corrections(rules):
+    ex = llm.load_examples(config.ROOT / "config" / "ki_beispiele.yaml")
+    msgs = llm.build_prompt([{"id": 1, "title": "T", "body": "B"}], rules, ex,
+                            [{"text": "Alte Meldung", "korrektur": "symbol: →", "grund": "schon bekannt"}])
+    assert "Wir wechseln" in msgs[0]["content"] and "Andis Korrektur: symbol: →" in msgs[0]["content"]
+    assert "[id 1] T" in msgs[1]["content"]
+
+
+def test_shadow_review_stores_and_compares(conn, index, rules, tmp_path, monkeypatch):
+    _setup(conn, index, rules)
+    items = {r["title"]: r["id"] for r in conn.execute("SELECT id, title FROM raw_items")}
+    fall = items["Tom Keller fällt mit Muskelfaserriss aus"]
+    answer = {"ergebnisse": [{"id": fall, "befunde": [{"spieler": "Tom Keller", "status": "verletzt"}]}]}
+    monkeypatch.setattr(llm, "call", lambda msgs, model, key: answer)
+    rules.ki["modus"] = "schatten"
+    before = conn.execute("SELECT COUNT(*) FROM stories").fetchone()[0]
+    res = llm.review(conn, index, rules, [], tmp_path / "x.yaml", NOW, key="test")
+    assert res["geprueft"] >= 1
+    assert conn.execute("SELECT COUNT(*) FROM stories").fetchone()[0] == before      # Feed unverändert
+    stored = json.loads(conn.execute("SELECT result FROM llm_reviews WHERE item_id = ?", (fall,)).fetchone()[0])
+    assert stored[0]["status"] == "verletzt"
+    d = llm.disagreements(conn, NOW, rules=rules)
+    assert any("Verletzt" in x["ki"] and "Fällt aus" in x["regeln"] for x in d["uneinig"])
+
+
+def test_unknown_status_and_player_are_dropped(index, rules):
+    item = {"club_hint": None}
+    out = llm.map_findings({"befunde": [{"spieler": "Niemand Unbekannt", "status": "ausfall"},
+                                        {"spieler": "Tom Keller", "status": "erfunden"},
+                                        {"spieler": "Tom Keller", "status": "keiner"}]}, item, index, rules)
+    assert out == []

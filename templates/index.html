@@ -112,6 +112,21 @@
         </tbody>
       </table>
     </details>
+    <details class="stats admin-block">
+      <summary>KI-Abgleich (letzte 48 Stunden)</summary>
+      <p class="stats-note">Nur im Admin-Modus. Modus: {{ ki.modus }}. Geprüft: {{ ki.geprueft }},
+        gleiche Einschätzung wie die Regeln: {{ ki.einig }}. Fan-/Reporter-Meldungen, die auf Bestätigung warten: {{ ki.wartet }}.</p>
+      {% if ki.uneinig %}
+      <table>
+        <thead><tr><th>Regeln sagen</th><th>KI sagt</th><th>Quelle</th></tr></thead>
+        <tbody>
+        {% for d in ki.uneinig %}
+          <tr><td>{{ d.regeln }}</td><td>{{ d.ki }}</td><td><a href="{{ d.url }}" rel="noopener" target="_blank">{{ d.quelle }}</a></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </details>
     <details class="health">
       <summary>Status der Quellen</summary>
       <ul>

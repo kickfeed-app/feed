@@ -87,6 +87,7 @@ class Rules:
     lookback_window: int = 2
     details: dict = field(default_factory=dict)          # Rohdaten für details.py
     lineup: dict = field(default_factory=dict)           # Rohdaten für lineup.py (Startelf)
+    ki: dict = field(default_factory=dict)               # KI-Auswertung (llm.py)
 
     def status(self, key: str) -> StatusRule | None:
         for s in self.statuses:
@@ -162,6 +163,7 @@ def load_rules() -> Rules:
         lookback_words=[w.lower() for w in look.get("words", [])],
         lookback_window=int(look.get("window_words", 2)),
         details=dict(data.get("details") or {}),
+        ki=dict(data.get("ki") or {}),
         lineup=dict(data.get("lineup") or {}),
     )
 

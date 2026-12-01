@@ -92,8 +92,8 @@ def _add_source(conn, story_id: str, item, now: datetime) -> bool:
 
 def _log(conn, item, f: Finding | None, decision: str, reason: str, story_id: str | None, now: datetime):
     conn.execute(
-        "INSERT INTO decisions(item_id, player_id, decision, reason, story_id, created_at) VALUES(?,?,?,?,?,?)",
-        (item["id"], f.player_id if f else None, decision, reason, story_id, iso(now)),
+        "INSERT INTO decisions(item_id, player_id, decision, reason, story_id, created_at, status) VALUES(?,?,?,?,?,?,?)",
+        (item["id"], f.player_id if f else None, decision, reason, story_id, iso(now), f.status if f else ""),
     )
 
 

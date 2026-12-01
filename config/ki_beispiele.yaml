@@ -1,0 +1,30 @@
+# Lern-Beispiele für die KI-Auswertung (eigene, ausgedachte Formulierungen – keine Quellentexte).
+# Jedes Beispiel steht für eine Lektion aus Andis Korrekturen bzw. der Auswertung (siehe Stand-Version-0.3).
+# Neue Korrekturen über den ✎-Stift kommen automatisch dazu (aus korrekturen.yaml), hier nur Grundregeln.
+beispiele:
+  - text: "Wir wechseln: Max Muster kommt für Paul Probe."
+    richtig: []
+    # Lektion 11: Auswechslung im Spiel ist kein Transfer
+  - text: "Paul Probe rettet Werder einen Punkt bei der wilden Aufholjagd gegen Gladbach."
+    richtig: []
+    # Lektion 11: Comeback im Spielverlauf ist keine Rückkehr
+  - text: "Experte: Max Muster soll auch nach der Rückkehr von Paul Probe im Tor bleiben."
+    richtig: []
+    # Lektion 11: Status gehört dem anderen Spieler, Rückkehr ist künftig
+  - text: "Paul Probe musste in der 39. Minute nach einem Schlag aufs Knie ausgewechselt werden."
+    richtig: [{"spieler": "Paul Probe", "status": "verletzt_ausgewechselt", "verneint": false, "vermutung": false, "detail": "Knie"}]
+    # Lektion 5: verletzt ausgewechselt ist nicht automatisch 'fällt aus'
+  - text: "Max Muster meldet sich zu seiner Verletzung: Die Reha läuft gut."
+    richtig: []
+    # Lektion 3: Update zu bekannter Verletzung, keine neue Ausfallmeldung
+  - text: "Trainer Probe über die Lage: Muster dürfte im Pokal wieder im Kader stehen."
+    richtig: [{"spieler": "Max Muster", "status": "kader", "verneint": false, "vermutung": true, "detail": "vor Rückkehr"}]
+    # Lektion 6: vermutete Rückkehr (Vermutung, für Fantasy gut)
+  - text: "Schwere Oberschenkelverletzung: Verein muss länger ohne Paul Probe auskommen."
+    richtig: [{"spieler": "Paul Probe", "status": "ausfall", "verneint": false, "vermutung": false, "detail": "schwere Oberschenkelverletzung, längere Zeit"}]
+    # Lektion 8
+  - text: "Max Muster kehrt nach vier Jahren Sperre zurück und steht im Kader."
+    richtig: [{"spieler": "Max Muster", "status": "kader", "verneint": false, "vermutung": false, "detail": "Comeback nach Sperre"}]
+    # Lektion 7: 'nach … Sperre' ist Rückblick, keine neue Sperre
+  - text: "Paul Probe trainiert nicht mit der Mannschaft."
+    richtig: [{"spieler": "Paul Probe", "status": "mannschaftstraining", "verneint": true, "vermutung": false, "detail": ""}]
