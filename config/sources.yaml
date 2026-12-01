@@ -236,6 +236,16 @@ sources:
     kommerziell: nein
     notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
 
+  - id: masto_rbl
+    name: RB Leipzig (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "RBLeipzig@sportsbots.xyz"
+    club: rbl
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), über den Heimatserver gelesen (mastodon.social kennt das Konto nicht). Scan 01.12.2026."
+
   - id: masto_fcb_news
     name: FC Bayern News (inoffiziell, Fediverse)
     type: mastodon
@@ -297,6 +307,11 @@ sources:
     vertrauen: niedrig   # englisch/gemischt: Auswertung unsicherer, Bestätigung nötig (01.12.)
     kommerziell: nein
     notes: "Bot, verteilt Artikel von bundesliga.com (offizielle Liga-Seite, englisch). Scan 01.12.: 10 Meldungen in 4 Tagen."
+
+  # Geprüft und NICHT aufgenommen (01.12.2026): fohlen-hautnah.de (Impressum verbietet Crawler),
+  # GeissBlog und schwatzgelb.de als Website (Feed nicht erreichbar), textilvergehen.de (zu selten),
+  # miasanrot.de (Analysen), Threads (fremde Posts erst nach Meta-App-Prüfung lesbar),
+  # Spiegel für HSV, Schalke, Paderborn, Elversberg, Sky, Sport1, Kerry Hau (gibt es nicht).
 
   # --- Fanseiten und Spiegel-Bots (Andi, 01.12.2026) ---------------------------------------
   # Gefunden mit dem Workflow "Bluesky-Konten suchen" (nur Konten, die sich einem Verein widmen,
