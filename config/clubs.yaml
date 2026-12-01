@@ -28,6 +28,7 @@ clubs:
     color: "#E1000F"
     openligadb: "Eintracht Frankfurt"
     wikipedia_en: "Eintracht Frankfurt"
+    bluesky: eintracht.de
   - id: svw
     name: Werder Bremen
     aliases: ["Werder Bremen", "SV Werder", "Werder", "Bremen", "SVW"]

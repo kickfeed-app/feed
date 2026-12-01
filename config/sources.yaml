@@ -143,6 +143,15 @@ sources:
   # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
   # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
 
+  - id: bsky_eintracht
+    name: Eintracht Frankfurt (Bluesky)
+    type: bluesky
+    min_interval_minutes: 10
+    handle: "eintracht.de"
+    club: sge
+    status: erlaubt
+    notes: "Offizieller Vereinsaccount (Domain-Handle eintracht.de, Impressum sge.de/imp). Offene Bluesky-API. Gefunden 01.12.2026: Verletzungsmeldungen und Startelf-Posts (Startelf nur als Bild ohne Bildbeschreibung)."
+
   - id: bsky_werder
     name: Werder Bremen (Bluesky)
     type: bluesky
