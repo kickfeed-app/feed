@@ -145,7 +145,10 @@ def apply_unconfirmed(conn: sqlite3.Connection, item, f: Finding, rules: Rules, 
     """
     key = story_key(f)
     story = _open_story(conn, key)
-    if story and story["status"] == f.status and bool(story["negated"]) == f.negated:
+    # Bestätigt nur den bekannten Stand (eine Vermutung zu Bestätigtem zählt mit) -> nichts Neues, Quelle kommt dazu.
+    # Macht eine Fanseite aus einer Vermutung eine Tatsache, ist das neu -> wartet auf Bestätigung.
+    if (story and story["status"] == f.status and bool(story["negated"]) == f.negated
+            and (f.speculative or not story["speculative"])):
         return apply(conn, item, f, rules, who, now)
 
     pub = parse_iso(item["published_at"])

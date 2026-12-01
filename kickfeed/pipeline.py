@@ -227,7 +227,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "14"
+PROCESSING_VERSION = "15"
 
 
 def reset_processing(conn) -> int:
@@ -289,6 +289,10 @@ def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]
         if item["source_id"] not in allowed:
             stories.log_skip(conn, item, "gesperrte_quelle", "Quelle ist nicht freigegeben", now)
             decision_list = ["gesperrte_quelle"]
+        elif (lineup.is_lineup_text(item["title"], item["body"], rules)
+              and lineup.other_competition(item["title"], item["body"], rules)):
+            stories.log_skip(conn, item, "irrelevant", "Aufstellung für Spiel ohne Kickbase-Punkte (Pokal, Test …)", now)
+            decision_list = ["irrelevant"]
         elif low and lineup.detect(item["title"], item["body"], index, rules, item["club_hint"]):
             stories.log_skip(conn, item, "irrelevant", "Startelf nur aus vertrauenswürdigen Quellen", now)
             decision_list = ["irrelevant"]
@@ -309,7 +313,11 @@ def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]
                 decision_list = []
                 findings = a.findings
                 if _is_squad_list(findings, rules):
-                    if low:                        # Kaderlisten nur aus vertrauenswürdigen Quellen
+                    if lineup.other_competition(item["title"], item["body"], rules):
+                        findings = []
+                        stories.log_skip(conn, item, "irrelevant", "Kader für Spiel ohne Kickbase-Punkte", now)
+                        decision_list.append("irrelevant")
+                    elif low:                        # Kaderlisten nur aus vertrauenswürdigen Quellen
                         findings = []
                         stories.log_skip(conn, item, "irrelevant", "Kaderliste nur aus vertrauenswürdigen Quellen", now)
                         decision_list.append("irrelevant")

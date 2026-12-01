@@ -71,3 +71,18 @@ def test_lineup_card_and_returner(lconn, lindex, rules, clubs, lplayers, tmp_pat
     html = site.build(lconn, clubs, srcs, rules, corrections.Overrides(), names, NOW, tmp_path / "s").read_text()
     assert "Werder Bremen</span> <span class=\"sep\">·</span> <span class=\"status\">Startelf" in html
     assert "Aufstellung" in html and "Malte Ostendorf" in html and "Arne Lindner" not in html
+
+
+def test_cup_lineup_is_ignored(conn, index, rules):
+    # VfB-Spiegel 12/2026: Startelf fürs DFB-Pokal-Spiel landete als Startelf-Karte
+    from kickfeed import config
+    from kickfeed.fetchers import RawItem
+    from kickfeed.pipeline import process, store_items
+    from .conftest import NOW, hours_ago
+    names = ", ".join(p.name for p in index.players.values() if p.club_id == "fcb")
+    store_items(conn, [RawItem("sport1", "c1", "https://www.sport1.de/c1",
+                               "Das ist unsere Aufstellung für das DFB-Pokal-Heimspiel", f"Startelf: {names}",
+                               hours_ago(2), "fcb")], NOW, 30)
+    counts = process(conn, index, rules, config.load_sources(), NOW)
+    assert counts.get("irrelevant") == 1
+    assert conn.execute("SELECT COUNT(*) FROM stories").fetchone()[0] == 0

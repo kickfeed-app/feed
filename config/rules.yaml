@@ -381,4 +381,9 @@ lineup:
   # Ab hier stehen Ersatzspieler, nicht die Startelf
   bench_markers: ["ersatzbank", "auf der bank", "\\bbank\\b", "ersatz:", "reservebank", "\\bbench\\b", "\\bsubs\\b", "einwechselspieler"]
   min_players: 7           # so viele Spieler des Vereins müssen erkannt werden
+  # Startelf/Kader für Spiele ohne Kickbase-Punkte: ignorieren (Andi, 30.11.: nur Bundesliga).
+  # Verletzungen aus diesen Spielen zählen weiterhin, nur Aufstellungs- und Kaderlisten nicht.
+  other_competitions: ["dfb-pokal", "\\bpokal", "champions league", "europa league", "conference league",
+                       "testspiel", "freundschaftsspiel", "\\btest gegen", "länderspiel", "nationalmannschaft",
+                       "\\bu ?\\d\\d\\b", "frauen", "zweite mannschaft", "\\bii\\b"]
 

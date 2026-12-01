@@ -34,6 +34,16 @@ def _cut_bench(text: str, markers: list[re.Pattern]) -> str:
     return text[:cut]
 
 
+def is_lineup_text(title: str, body: str, rules: Rules) -> bool:
+    return any(_rx(p).search(f"{title}\n{body}") for p in (rules.lineup or {}).get("patterns", []))
+
+
+def other_competition(title: str, body: str, rules: Rules) -> bool:
+    """Aufstellung/Kader für Pokal, Europapokal, Testspiel ... (keine Kickbase-Punkte)."""
+    text = f"{title}\n{body.split(ALT_MARK)[0]}"
+    return any(_rx(p).search(text) for p in (rules.lineup or {}).get("other_competitions", []))
+
+
 def detect(title: str, body: str, index: Index, rules: Rules, club_hint: str | None) -> Lineup | None:
     cfg = rules.lineup or {}
     text = f"{title}\n{body}"

@@ -58,3 +58,9 @@ def test_fan_confirming_known_state_counts_as_source(conn, index, rules):
 def test_commercial_switch(monkeypatch):
     monkeypatch.setenv("KICKFEED_KOMMERZIELL", "1")
     assert not SOURCES[0].allowed and SOURCES[2].allowed
+
+
+def test_fan_cannot_turn_rumour_into_fact(conn, index, rules):
+    add(conn, index, rules, "sport1", "s1", "Tom Keller steht wohl vor der Rückkehr in den Kader", 3)
+    counts = add(conn, index, rules, "fan_a", "a1", "Tom Keller steht wieder im Kader", 2)
+    assert counts.get("wartet") == 1
