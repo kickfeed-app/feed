@@ -1,0 +1,36 @@
+name: Bluesky-Konten suchen
+
+# Nur manuell: sucht je Verein Bluesky-Konten (offiziell, Spiegel-Bots, Fanseiten) und prüft mit der
+# eigenen Auswertung, wie viele brauchbare Meldungen sie in den letzten 30 Tagen hatten.
+# Ergebnis als Artefakt "bluesky-scan". Ändert nichts am Feed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KICKFEED_CONTACT: ${{ vars.KICKFEED_CONTACT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Spielerliste aus Sicherung holen
+        env:
+          DATEN_TOKEN: ${{ secrets.DATEN_TOKEN }}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" /tmp/daten
+          mkdir -p data && gunzip -c /tmp/daten/kickfeed.db.gz > data/kickfeed.db
+      - name: Suchen und bewerten
+        run: python -m kickfeed bskyscan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bluesky-scan
+          path: scan/

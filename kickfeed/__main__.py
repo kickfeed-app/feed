@@ -6,6 +6,7 @@
   python -m kickfeed monitor  # Quellenausfälle als GitHub-Issue melden (im Workflow)
   python -m kickfeed backupcheck ok|failed   # Sicherung/Schlüssel-Ablauf melden (im Workflow)
   python -m kickfeed korrektur # Korrektur-Formular (Issue) übernehmen (im Workflow "Korrektur übernehmen")
+  python -m kickfeed bskyscan  # Bluesky-Konten je Verein suchen und bewerten (Workflow "Bluesky-Konten suchen")
 """
 
 from __future__ import annotations
@@ -25,7 +26,8 @@ OUT_DIR = Path(os.environ.get("KICKFEED_OUT", config.ROOT / "site"))
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="kickfeed")
-    parser.add_argument("command", choices=["run", "build", "squads", "demo", "monitor", "backupcheck", "korrektur"])
+    parser.add_argument("command", choices=["run", "build", "squads", "demo", "monitor", "backupcheck", "korrektur",
+                                                      "bskyscan"])
     parser.add_argument("status", nargs="?", default="ok", choices=["ok", "failed"])
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -54,6 +56,14 @@ def main() -> None:
                                   permission_lookup=lookup)
         conn.close()
         result = {"ok": res.ok, "nachricht": res.message}
+    elif args.command == "bskyscan":
+        from . import bskyscan
+        from .players import Index
+        conn = db.connect(DB_PATH)
+        clubs = config.load_clubs()
+        index = Index(clubs, pipeline.load_players(conn))
+        result = bskyscan.run(clubs, index, config.load_rules(), Path("scan"))
+        conn.close()
     else:
         result = demo.build(OUT_DIR, config.ROOT / "data" / "demo.db")
     print(json.dumps(result, ensure_ascii=False, indent=1))
