@@ -9,13 +9,13 @@ from pathlib import Path
 
 from . import config, corrections, db, lineup, site, stories
 from .extract import Finding, analyze
-from .fetchers import RawItem, article, bluesky, club_sitemap, openligadb, rss, sport1, wikipedia
+from .fetchers import RawItem, article, bluesky, club_sitemap, mastodon, openligadb, rss, sport1, wikipedia
 from .players import Index, Player, make_player
 from .timeutil import iso, now_utc, parse_iso
 
 log = logging.getLogger("kickfeed")
 
-FETCHERS = {"news_sitemap": sport1.fetch, "bluesky": bluesky.fetch, "rss": rss.fetch}
+FETCHERS = {"news_sitemap": sport1.fetch, "bluesky": bluesky.fetch, "rss": rss.fetch, "mastodon": mastodon.fetch}
 SQUAD_MAX_AGE = timedelta(days=1)   # neue Spieler (z. B. nach Sperre) schnell erkennen
 
 

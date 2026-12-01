@@ -71,6 +71,64 @@ def candidates(club, limit_per_club: int = 15) -> list[dict]:
     return out[:limit_per_club]
 
 
+def score_items(items, club_id, index, rules, now) -> dict:
+    since = now - timedelta(days=DAYS)
+    recent = [it for it in items if parse_iso(it.published_at) >= since]
+    examples, relevant = [], 0
+    for it in recent:
+        a = analyze(it.title, it.body, index, rules, club_id)
+        if a.decision == "relevant" and a.findings:
+            relevant += 1
+            if len(examples) < 5:
+                f = a.findings[0]
+                name = index.players[f.player_id].name if f.player_id and f.player_id in index.players else f.club_id
+                examples.append(f"{it.published_at[:10]} {name}: {f.status}")
+    oldest = min((it.published_at for it in items), default="")[:10]
+    return {"posts": len(items), "seit": oldest, "posts_30t": len(recent), "relevant_30t": relevant,
+            "letzter_post": max((it.published_at for it in items), default="")[:10], "beispiele": examples}
+
+
+# Mastodon-Kandidaten: Spiegel von X-Konten (sportsbots.xyz) und Fediverse-Konten. (Konto, Verein oder None)
+MASTODON_CANDIDATES = [
+    ("FCBayern@sportsbots.xyz", "fcb"), ("BVB@sportsbots.xyz", "bvb"), ("bayer04fussball@sportsbots.xyz", "b04"),
+    ("DieRotenBullen@sportsbots.xyz", "rbl"), ("Eintracht@sportsbots.xyz", "sge"), ("VfB@sportsbots.xyz", "vfb"),
+    ("werderbremen@sportsbots.xyz", "svw"), ("scfreiburg@sportsbots.xyz", "scf"), ("1FSVMainz05@sportsbots.xyz", "m05"),
+    ("fcunion@sportsbots.xyz", "fcu"), ("fckoeln@sportsbots.xyz", "koe"), ("HSV@sportsbots.xyz", "hsv"),
+    ("tsghoffenheim@sportsbots.xyz", "tsg"), ("borussia@sportsbots.xyz", "bmg"), ("FCAugsburg@sportsbots.xyz", "fca"),
+    ("s04@sportsbots.xyz", "s04"), ("SCPaderborn07@sportsbots.xyz", "scp"), ("SVElversberg@sportsbots.xyz", "sve"),
+    ("fcb@anonsys.net", "fcb"),
+    ("Plettigoal@sportsbots.xyz", None), ("FabrizioRomano@sportsbots.xyz", None), ("cfbayern@sportsbots.xyz", None),
+    ("kerry_hau@sportsbots.xyz", None), ("altobelli13@sportsbots.xyz", None), ("kicker@sportsbots.xyz", None),
+    ("SkySportDE@sportsbots.xyz", None), ("SkySportNewsHD@sportsbots.xyz", None), ("iMiaSanMia@sportsbots.xyz", "fcb"),
+    ("SPORT1@sportsbots.xyz", None), ("Bundesliga_DE@sportsbots.xyz", None), ("BILD_Sport@sportsbots.xyz", None),
+    ("bundesliga@sportsfeed.me", None), ("bundesliga-90min_DE@flipboard.com", None),
+]
+
+
+def run_mastodon(index, rules, out_dir: Path) -> dict:
+    from .fetchers import mastodon
+    now = now_utc()
+    rows = []
+    for acct, club_id in MASTODON_CANDIDATES:
+        try:
+            items = mastodon.parse(mastodon.statuses(acct), "scan", club_id)
+            rows.append({"konto": acct, "verein": club_id or "-", **score_items(items, club_id, index, rules, now)})
+        except Exception as exc:
+            rows.append({"konto": acct, "verein": club_id or "-", "fehler": str(exc)[:80]})
+        time.sleep(0.5)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lines = [f"# Mastodon-Scan {now:%d.%m.%Y %H:%M} UTC", "",
+             "| Konto | Verein | Posts (seit) | 30 Tage | Meldungen | Letzter | Beispiele |", "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        if "fehler" in r:
+            lines.append(f"| {r['konto']} | {r['verein']} | Fehler: {r['fehler']} | | | | |")
+        else:
+            lines.append(f"| {r['konto']} | {r['verein']} | {r['posts']} ({r['seit']}) | {r['posts_30t']} | "
+                         f"{r['relevant_30t']} | {r['letzter_post']} | {'; '.join(r['beispiele'])} |")
+    (out_dir / "mastodon-scan.md").write_text("\n".join(lines))
+    return {r["konto"]: r.get("relevant_30t", "Fehler") for r in rows}
+
+
 def score(actor: dict, club, index, rules, now) -> dict:
     handle = actor["handle"]
     try:

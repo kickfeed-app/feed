@@ -1,10 +1,14 @@
-name: Bluesky-Konten suchen
+name: Bluesky-/Mastodon-Konten suchen
 
 # Nur manuell: sucht je Verein Bluesky-Konten (offiziell, Spiegel-Bots, Fanseiten) und prüft mit der
 # eigenen Auswertung, wie viele brauchbare Meldungen sie in den letzten 30 Tagen hatten.
 # Ergebnis als Artefakt "bluesky-scan". Ändert nichts am Feed.
 on:
   workflow_dispatch:
+    inputs:
+      was:
+        description: "bskyscan oder mastoscan"
+        default: bskyscan
 
 permissions:
   contents: read
@@ -29,9 +33,9 @@ jobs:
           git clone -q --depth 1 "https://x-access-token:${DATEN_TOKEN}@github.com/${{ github.repository_owner }}/daten" /tmp/daten
           mkdir -p data && gunzip -c /tmp/daten/kickfeed.db.gz > data/kickfeed.db
       - name: Suchen und bewerten
-        run: python -m kickfeed bskyscan
+        run: python -m kickfeed ${{ inputs.was || 'bskyscan' }}
       - name: Bericht ausgeben
-        run: cat scan/bluesky-scan.md
+        run: cat scan/*.md
       - uses: actions/upload-artifact@v4
         with:
           name: bluesky-scan
