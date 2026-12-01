@@ -25,6 +25,20 @@ COMMON_WORD_SURNAMES = {
 }
 # Nachnamen, die gleichzeitig gängige Vornamen sind -> nur voller Name zählt.
 # Anlass: "Karl-Heinz Rummenigge" wurde Lennart Karl zugeordnet.
+# Häufige internationale Vornamen: "Archie Brown" ist nicht Bayerns Nathaniel Brown (Plettenberg-Spiegel, 12/2026)
+INTERNATIONAL_FIRST_NAMES = {
+    "archie", "jack", "harry", "charlie", "oliver", "george", "noah", "leo", "oscar", "freddie", "alfie", "theo",
+    "arthur", "henry", "james", "william", "thomas", "joshua", "jacob", "ethan", "mason", "logan", "lucas", "liam",
+    "aiden", "callum", "connor", "kieran", "declan", "reece", "rhys", "kyle", "jordan", "jake", "jamie", "ben",
+    "sam", "joe", "tom", "dan", "daniel", "matthew", "michael", "chris", "christopher", "ryan", "luke", "adam",
+    "marcus", "bukayo", "jude", "trent", "phil", "mason", "cole", "conor", "kai", "jesse", "nathan", "aaron",
+    "marco", "luca", "matteo", "lorenzo", "federico", "alessandro", "andrea", "giovanni", "francesco", "nicolo",
+    "carlos", "juan", "jose", "luis", "javier", "pablo", "sergio", "pedro", "diego", "alvaro", "rodrigo", "raul",
+    "antoine", "kylian", "ousmane", "olivier", "hugo", "theo", "lucas", "pierre", "jules", "adrien", "aurelien",
+    "joao", "bruno", "rafael", "gabriel", "vinicius", "neymar", "mohamed", "ahmed", "youssef", "omar", "ali",
+    "erling", "martin", "kevin", "romelu", "eden", "thibaut", "virgil", "frenkie", "memphis", "matthijs",
+}
+
 FIRST_NAME_SURNAMES = {
     "karl", "heinz", "paul", "otto", "peter", "hans", "franz", "werner", "walter", "martin", "thomas",
     "michael", "daniel", "david", "simon", "jonas", "lukas", "kevin", "marco", "mario", "alexander",
@@ -125,7 +139,7 @@ class Index:
                     self._player_patterns.append((_boundary_regex(alt, case_sensitive), p.id, alt))
         self._player_patterns.sort(key=lambda t: len(t[2]), reverse=True)
         # Vornamen (aller Spieler + gängige), um "Manuel Baum" von Spieler "Elias Baum" zu unterscheiden
-        self._first_names = set(FIRST_NAME_SURNAMES) | {
+        self._first_names = set(FIRST_NAME_SURNAMES) | INTERNATIONAL_FIRST_NAMES | {
             p.name.split()[0].lower() for p in players if " " in p.name and len(p.name.split()[0]) > 2}
 
     # ------------------------------------------------------------------

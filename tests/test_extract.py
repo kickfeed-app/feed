@@ -183,3 +183,38 @@ def test_comeback_after_long_ban_is_not_a_new_ban(index, rules):
                 "Tom Keller feierte beim 0:0 sein Pflichtspiel-Comeback nach vier Jahren Sperre.",
                 index, rules, None)
     assert all(f.status != "sperre" for f in a.findings), a.findings
+
+
+def test_substitution_is_not_a_transfer(index, rules):
+    # X-Spiegel der Vereine (Live-Ticker), 12/2026
+    for title in ("Wir wechseln: Tom Keller kommt für Lukas Brandt.", "Wechsel in der Zentrale: Tom Keller für Lukas Brandt 🔄"):
+        a = analyze(title, "", index, rules, None)
+        assert all(f.status != "transfer" for f in a.findings), (title, a.findings)
+
+
+def test_match_comeback_is_not_a_return(index, rules):
+    a = analyze("Tom Keller rescues point in stunning Bayern comeback versus Dortmund", "", index, rules, None)
+    assert all(f.status != "kader" for f in a.findings), a.findings
+
+
+def test_other_first_name_international(index, rules):
+    # "Archie Brown" ist nicht der Spieler mit Nachnamen Brown
+    names = [m.alias for m in index.find_players("Archie Keller has a release clause worth around €23m")]
+    assert "Keller" not in names
+
+
+def test_status_word_belonging_to_other_player(index, rules):
+    # "Urbig auch nach der Rückkehr von Neuer im Tor lassen" -> Rückkehr gehört Neuer, nicht Urbig (12/2026)
+    a = analyze("Experte: Tom Keller auch nach der Rückkehr von Lukas Brandt im Tor lassen", "", index, rules, None)
+    by = {f.player_id: f.status for f in a.findings}
+    keller = [p.id for p in index.players.values() if p.name == "Tom Keller"][0]
+    assert keller not in by
+
+
+def test_future_return_is_not_a_return(index, rules):
+    for title in ("Er würde auf die Bank gehen, once Tom Keller returns",
+                  "Tresoldi: Perspektive nach Tom Kellers Rückkehr entscheidend",
+                  "Experte bringt Rückkehr von Robert Lewandowski als Ersatz für Tom Keller ins Spiel",
+                  "Tom Keller provides update on comeback from injury"):
+        a = analyze(title, "Mehr dazu im Artikel.", index, rules, None)
+        assert all(f.status != "kader" for f in a.findings), (title, a.findings)

@@ -264,6 +264,7 @@ sources:
     min_interval_minutes: 10
     acct: "Plettigoal@sportsbots.xyz"
     status: erlaubt
+    vertrauen: niedrig   # englisch/gemischt: Auswertung unsicherer, Bestätigung nötig (01.12.)
     kommerziell: nein
     notes: "Sky-Reporter: Transfers, Verträge, Bayern, Verletzungen. Spiegel seines X-Kontos (sportsbots.xyz)."
 
@@ -273,6 +274,7 @@ sources:
     min_interval_minutes: 10
     acct: "FabrizioRomano@sportsbots.xyz"
     status: erlaubt
+    vertrauen: niedrig   # englisch/gemischt: Auswertung unsicherer, Bestätigung nötig (01.12.)
     kommerziell: nein
     notes: "Transfer-Reporter, meist international; nur Meldungen mit Bundesliga-Spielern werden erkannt."
 
@@ -292,6 +294,7 @@ sources:
     min_interval_minutes: 10
     acct: "bundesliga@sportsfeed.me"
     status: erlaubt
+    vertrauen: niedrig   # englisch/gemischt: Auswertung unsicherer, Bestätigung nötig (01.12.)
     kommerziell: nein
     notes: "Bot, verteilt Artikel von bundesliga.com (offizielle Liga-Seite, englisch). Scan 01.12.: 10 Meldungen in 4 Tagen."
 

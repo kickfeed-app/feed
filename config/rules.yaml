@@ -70,6 +70,23 @@ statuses:
       - "\\bavailable\\b"
       - "back in the squad"
       - "\\breturns\\b"
+    # Comeback im Spielverlauf (Aufholjagd), nicht Rückkehr eines Spielers (bundesliga.com, 12/2026)
+    ignore_if:
+      - "comeback[- ]?(sieg|win|victory)"
+      - "(stunning|dramatic|late|remarkable|incredible|wilde?n?|spektakuläre?n?) comeback"
+      - "comeback (in|at|against|versus|vs\\.?|gegen|over|bei)\\b"
+      - "seal(s|ed)? .{0,40}comeback"
+      - "aufholjagd"
+      - "nach (\\d:\\d[- ])?rückstand"
+      # Künftige/hypothetische Rückkehr, keine Meldung ("sobald Kane zurück ist", 12/2026)
+      - "\\bonce\\b.{0,40}\\breturns?\\b"
+      - "\\bnach (der |seiner |ihrer |dessen )?(\\S+ ){0,2}?(rückkehr|comeback)"
+      - "\\bbis zu(r|m) (rückkehr|comeback)"
+      - "comeback[- ]?plan"
+      - "update on (his |the )?(comeback|return)"
+      - "rückkehr richtet sich"
+      - "available on a free"
+      - "free transfer"
 
   mannschaftstraining:
     label: "Mannschaftstraining"
@@ -231,6 +248,19 @@ statuses:
       - "\\bfrüher(e|en|er|es)?\\b"
       - "alte(n|r|s)? (wirkungsstätte|liebe|heimat|kollegen|verein|klub)"
       - "zurück an (die|der) alte"
+      # Auswechslung im Spiel (Live-Ticker der Vereine), kein Transfer (12/2026)
+      - "\\bwir wechseln\\b"
+      - "\\bkommt für\\b"
+      - "\\bfür \\w+ kommt\\b"
+      - "🔄"
+      - "doppelwechsel"
+      - "wechsel in der (zentrale|abwehr|defensive|offensive|innenverteidigung|spitze|viererkette)"
+      - "(ein|aus)gewechselt"
+      - "\\bsubstitution\\b"
+      - "\\bcomes on\\b"
+      - "\\breplaces\\b"
+      - "\\b\\d{1,3}'"
+      - "\\b\\d{1,3}\\. (min|minute)"
 
   vertrag:
     label: "Vertrag verlängert"

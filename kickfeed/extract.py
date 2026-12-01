@@ -153,6 +153,8 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
             focus = f"{title}\n{_player_sentences(body, p, index)}".strip()
             title_question = rules.question_mark_is_speculation and title.strip().endswith("?")
             f = _finding_for(focus, p, rules, title_question)
+            if f and _status_of_other(focus, f.matched, p, index):
+                f = None
             if not f:
                 return Analysis([], clubs, ambiguous, "unklar",
                                 f"{reasons[0]}, aber nicht im Zusammenhang mit {p.name}")
@@ -169,6 +171,8 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
     for p in players:
         part = _player_sentences(text, p, index)
         f = _finding_for(part, p, rules, title_question)
+        if f and _status_of_other(part, f.matched, p, index):
+            f = None                        # "Urbig ... nach der Rückkehr von Neuer": Rückkehr gehört Neuer
         if f:
             _add_details(f, part, index, rules)
             findings.append(f)
@@ -179,6 +183,31 @@ def analyze(title: str, body: str, index: Index, rules: Rules, club_hint: str | 
                         f"{reasons[0]}, aber keinem der Spieler zuordenbar ({', '.join(skipped)})")
     why = "Status je Satz zugeordnet" + (f"; ohne Status: {', '.join(skipped)}" if skipped else "")
     return Analysis(findings, clubs, ambiguous, "relevant", why)
+
+
+def _status_of_other(part: str, matched: str, player, index: Index) -> bool:
+    """Das Status-Wort gehört ausdrücklich einem ANDEREN Spieler im Satz:
+    "Rückkehr von Manuel Neuer", "Comeback des Kapitäns Neuer", "Neuer's comeback", "absence of Harry Kane"."""
+    if not matched:
+        return False
+    w = re.escape(matched)
+    # "Rückkehr von Robert Lewandowski" (kein Bundesliga-Spieler, aber eindeutig jemand anderes)
+    own = {fold(a) for a in player.aliases} | {fold(t) for a in player.aliases for t in a.split()}
+    for m in re.finditer(rf"{w}\s+(?:von|des|of)\s+((?:[A-ZÄÖÜ][\w'’-]+\s*){{1,3}})", part, re.IGNORECASE):
+        names = [t for t in m.group(1).split() if t[:1].isupper()]
+        if names and not any(fold(t) in own for t in names):
+            return True
+    others = [m for m in index.find_players(part) if m.ref != player.id]
+    if not others:
+        return False
+    for m in others:
+        name = re.escape(m.alias)
+        if re.search(rf"{w}\s+(?:von|des|der|of)\s+(?:\S+\s+){{0,2}}{name}", part, re.IGNORECASE):
+            return True
+        if re.search(rf"{name}(?:'s|’s|s)?\s+(?:\S+\s+){{0,1}}{w}", part, re.IGNORECASE) and \
+                re.search(rf"{name}(?:'s|’s)", part):
+            return True
+    return False
 
 
 # Satzgrenzen: nach . ! ? (nicht nach Ziffern wie "1. FC Köln") und an Zeilenumbrüchen.
