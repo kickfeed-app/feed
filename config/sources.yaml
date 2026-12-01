@@ -143,6 +143,158 @@ sources:
   # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
   # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
 
+  # --- Mastodon / Fediverse (01.12.2026) -------------------------------------------------
+  # Spiegel-Bots von X-Konten (Vereine, Reporter) auf sportsbots.xyz u. a., gelesen über die offene
+  # Mastodon-API von mastodon.social (Fallback: Heimatserver). Alle kommerziell: nein.
+  - id: masto_fcb
+    name: FC Bayern (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "FCBayern@sportsbots.xyz"
+    club: fcb
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_bvb
+    name: Borussia Dortmund (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "BVB@sportsbots.xyz"
+    club: bvb
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_sge
+    name: Eintracht Frankfurt (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "Eintracht@sportsbots.xyz"
+    club: sge
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_vfb
+    name: VfB Stuttgart (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "VfB@sportsbots.xyz"
+    club: vfb
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_m05
+    name: Mainz 05 (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "1FSVMainz05@sportsbots.xyz"
+    club: m05
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_fcu
+    name: Union Berlin (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "fcunion@sportsbots.xyz"
+    club: fcu
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_koe
+    name: 1. FC Köln (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "fckoeln@sportsbots.xyz"
+    club: koe
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_tsg
+    name: TSG Hoffenheim (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "tsghoffenheim@sportsbots.xyz"
+    club: tsg
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_fca
+    name: FC Augsburg (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "FCAugsburg@sportsbots.xyz"
+    club: fca
+    status: erlaubt
+    kommerziell: nein
+    notes: "Spiegel des offiziellen X-Kontos (sportsbots.xyz, inoffiziell), gelesen über die offene Mastodon-API. Scan 01.12.2026."
+
+  - id: masto_fcb_news
+    name: FC Bayern News (inoffiziell, Fediverse)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "fcb@anonsys.net"
+    club: fcb
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "Bot: FC-Bayern-Posts von X über Nitter plus weitere Bayern-News-Quellen. Gemischt, daher Bestätigung nötig."
+
+  - id: masto_imiasanmia
+    name: iMiaSanMia (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "iMiaSanMia@sportsbots.xyz"
+    club: fcb
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "Bayern-Fanseite, sammelt Bayern-News (oft mit Quellenangabe kicker/Bild/Sky). Bestätigung nötig."
+
+  - id: masto_plettenberg
+    name: Florian Plettenberg, Sky (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "Plettigoal@sportsbots.xyz"
+    status: erlaubt
+    kommerziell: nein
+    notes: "Sky-Reporter: Transfers, Verträge, Bayern, Verletzungen. Spiegel seines X-Kontos (sportsbots.xyz)."
+
+  - id: masto_romano
+    name: Fabrizio Romano (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "FabrizioRomano@sportsbots.xyz"
+    status: erlaubt
+    kommerziell: nein
+    notes: "Transfer-Reporter, meist international; nur Meldungen mit Bundesliga-Spielern werden erkannt."
+
+  - id: masto_falk
+    name: Christian Falk, Bild (X-Spiegel)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "cfbayern@sportsbots.xyz"
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "Bild-Fußballchef, Bayern-Insider. Bestätigung nötig."
+
+  - id: masto_bundesliga
+    name: bundesliga.com (Fediverse-Bot)
+    type: mastodon
+    min_interval_minutes: 10
+    acct: "bundesliga@sportsfeed.me"
+    status: erlaubt
+    kommerziell: nein
+    notes: "Bot, verteilt Artikel von bundesliga.com (offizielle Liga-Seite, englisch). Scan 01.12.: 10 Meldungen in 4 Tagen."
+
   # --- Fanseiten und Spiegel-Bots (Andi, 01.12.2026) ---------------------------------------
   # Gefunden mit dem Workflow "Bluesky-Konten suchen" (nur Konten, die sich einem Verein widmen,
   # keine privaten Einzelpersonen). kommerziell: nein -> mit KICKFEED_KOMMERZIELL=1 abgeschaltet.

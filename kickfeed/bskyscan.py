@@ -102,6 +102,11 @@ MASTODON_CANDIDATES = [
     ("SkySportDE@sportsbots.xyz", None), ("SkySportNewsHD@sportsbots.xyz", None), ("iMiaSanMia@sportsbots.xyz", "fcb"),
     ("SPORT1@sportsbots.xyz", None), ("Bundesliga_DE@sportsbots.xyz", None), ("BILD_Sport@sportsbots.xyz", None),
     ("bundesliga@sportsfeed.me", None), ("bundesliga-90min_DE@flipboard.com", None),
+    ("DieRotenBullen@sportsbots.xyz", "rbl"), ("RBLeipzig@sportsbots.xyz", "rbl"), ("HSV@sportsbots.xyz", "hsv"),
+    ("s04@sportsbots.xyz", "s04"), ("SCPaderborn07@sportsbots.xyz", "scp"), ("SVElversberg@sportsbots.xyz", "sve"),
+    ("SkySportDE@sportsbots.xyz", None), ("SPORT1@sportsbots.xyz", None), ("kerry_hau@sportsbots.xyz", None),
+    ("Bayer04Fussball@sportsbots.xyz", "b04"), ("Borussia@sportsbots.xyz", "bmg"), ("werderbremen@sportsbots.xyz", "svw"),
+    ("SCFreiburg@sportsbots.xyz", "scf"), ("MaxBielefeld@sportsbots.xyz", None), ("Sky_Torben@sportsbots.xyz", None),
 ]
 
 

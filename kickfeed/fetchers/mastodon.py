@@ -46,10 +46,21 @@ def parse(statuses: list[dict], source_id: str, club_id: str | None) -> list[Raw
     return items
 
 
-def statuses(acct: str, api: str = DEFAULT_API, limit: int = 40) -> list[dict]:
+def _statuses(acct: str, api: str, limit: int) -> list[dict]:
     acc = http.get(f"{api}/api/v1/accounts/lookup", params={"acct": acct}).json()
     return http.get(f"{api}/api/v1/accounts/{acc['id']}/statuses",
                     params={"limit": limit, "exclude_replies": "true", "exclude_reblogs": "true"}).json()
+
+
+def statuses(acct: str, api: str = DEFAULT_API, limit: int = 40) -> list[dict]:
+    """Posts eines Kontos. Kennt der große Server das Konto nicht, direkt beim Heimatserver fragen."""
+    try:
+        return _statuses(acct, api, limit)
+    except Exception:
+        user, _, domain = acct.partition("@")
+        if not domain or f"https://{domain}" == api:
+            raise
+        return _statuses(user, f"https://{domain}", limit)
 
 
 def fetch(source) -> list[RawItem]:
