@@ -137,9 +137,32 @@ sources:
     status: erlaubt
     notes: "Regionalzeitung (Hoffenheim). robots.txt ohne TDM-Vorbehalt (sperrt nur namentlich KI-Crawler), Impressum ohne Vorbehalt, keine Website-Nutzungsbedingungen."
 
+  # --- Schalke und Paderborn (Quellen-Check 02.12.2026, Workflow "quellencheck") ---
+  - id: rss_waz_s04
+    name: WAZ Schalke
+    type: rss
+    url: "https://www.waz.de/sport/fc-schalke-04/rss"
+    club: s04
+    min_interval_minutes: 20
+    status: erlaubt
+    kommerziell: nein
+    notes: "RSS mit Titel und Kurztext, ~80 Schalke-Meldungen/30 Tage. robots.txt erlaubt. Impressum: Vorbehalt nur für KOMMERZIELLES Text- und Data-Mining (§ 44b UrhG) -> kommerziell: nein, vor Start abschalten oder lizenzieren."
+
+  # Paderborn: keine Sitemap, kein Feed -> Artikel-Links aus der Profi-News-Übersicht.
+  - id: web_scp
+    name: SC Paderborn 07 (Website)
+    type: club_sitemap
+    listing:
+      - "https://www.scp07.de/Teams/Profis/News-Profis/"
+    link_pattern: "(?:https://www\\.scp07\\.de)?/Teams/Profis/News-Profis/[A-Za-z0-9%_.-]+?\\.html"
+    club: scp
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Geprüft 02.12.2026: robots.txt ohne Sperre, Impressum ohne TDM-Vorbehalt, keine Nutzungsbedingungen."
+
   # Noch nicht angeschlossen (Stand 29.11.2026):
   # Eintracht: /news/detail/ per robots.txt gesperrt. Union, Köln, Stuttgart: Artikel-Links nur per JavaScript.
-  # Paderborn: Sitemap nicht erreichbar. FC Bayern (Website), Hoffenheim: blockieren GitHub-Server (siehe oben).
+  # Paderborn: seit 02.12. über Übersichtsseite (web_scp). FC Bayern (Website), Hoffenheim: blockieren GitHub-Server (siehe oben).
   # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
   # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
 

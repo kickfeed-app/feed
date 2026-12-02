@@ -24,7 +24,11 @@ log = logging.getLogger(__name__)
 
 # (Adresse, Verein). Startseiten werden nach RSS-Feeds durchsucht, Feeds direkt ausgewertet.
 CANDIDATES = [
-    # Runde 3 (02.12.)
+    # Runde 4 (02.12.)
+    ("https://schalke04.de/category/alle_news/", "s04"),
+    ("https://schalke04.de/aktuelles/newscenter/", "s04"),
+]
+CANDIDATES_RUNDE3 = [
     ("https://schalke04.de/category/alle_news/feed/", "s04"),
     ("https://schalke04.de/aktuelles/feed/", "s04"),
     ("https://schalke04.de/category/profis/feed/", "s04"),
@@ -139,6 +143,12 @@ def check(url: str, club_id: str, index, rules, now) -> dict:
             path = urlparse(urljoin(url, m.group(1))).path
             if NEWSY.search(path) and path not in paths:
                 paths.append(path)
+        two = []
+        for m in own.finditer(resp.text):
+            path = urlparse(urljoin(url, m.group(1))).path
+            if len([x for x in path.split("/") if x]) == 2 and path not in two:
+                two.append(path)
+        row["pfade_2_ebenen"] = two[:25]
         row["news_links"] = paths[:12]
         row["news_links_anzahl"] = len(paths)
         feeds = []
