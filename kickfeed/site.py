@@ -315,7 +315,35 @@ SYMBOL_PATHS = {
     # Schlägel und Eisen (Bergbau): zwei gekreuzte Stiele mit Köpfen
     "schlaegel": "M-6.5 -5 L-4 -7.5 L6.5 3 L5.8 7 L2.8 6.2 Z M3.5 -8 L7.5 -4 L5 -1.5 L3.6 -2.9 L-4.8 5.5 "
                  "L-6.6 3.7 L1.8 -4.7 L0.9 -5.6 Z",
+    "fisch": "M-8 0 C-5 -5.5 3 -5.5 5 0 C3 5.5 -5 5.5 -8 0 Z M4.5 0 L9 -4.5 L9 4.5 Z "
+             "M-4.6 -1.6 m-1 0 a1 1 0 1 0 2 0 a1 1 0 1 0 -2 0",
+    "narrenkappe": "M-7 6 L7 6 L7 3.5 C5.5 0 5.5 -4 8 -6 C4 -5.5 2 -3 1 0 C0.5 -3 0.5 -6 0 -8 C-0.5 -6 -0.5 -3 -1 0 "
+                   "C-2 -3 -4 -5.5 -8 -6 C-5.5 -4 -5.5 0 -7 3.5 Z M8 -6.5 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 "
+                   "a1.6 1.6 0 1 0 -3.2 0 M0 -8.5 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 "
+                   "M-8 -6.5 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0",
+    "banane": "M-9 -4.5 C-8 6 5 8.5 9 1 L8.6 -1.2 C4 3 -3.5 2.2 -5.6 -5 Z M8.6 0 L10 -2.6 L8.6 -3.2 L7.4 -0.6 Z",
+    "geissbock": "M-3.5 -3 L3.5 -3 L3 3.5 L1.2 5.5 L0 8.5 L-1.2 5.5 L-3 3.5 Z "
+                 "M-2.8 -3.2 C-8 -3.5 -9 -9 -4.5 -8.5 C-6.5 -7.3 -5.8 -5.3 -1.8 -4.6 Z "
+                 "M2.8 -3.2 C8 -3.5 9 -9 4.5 -8.5 C6.5 -7.3 5.8 -5.3 1.8 -4.6 Z "
+                 "M-3.4 -1.8 L-8 -0.8 L-3.3 0.6 Z M3.4 -1.8 L8 -0.8 L3.3 0.6 Z",
+    "dino": "M-9.5 4 C-9.5 0 -5.5 -1 -2 -1 C0.5 -1 2 -2.5 3 -5.5 C3.6 -7.5 5.2 -8.5 7 -8 L9 -7.2 L7 -6 "
+            "C5.8 -5.8 5.2 -4.8 5.2 -3 C5.2 1 4.2 3 3.2 4 L3.2 7.5 L1.5 7.5 L1.5 4.6 L-3.2 4.6 L-3.2 7.5 "
+            "L-4.9 7.5 L-4.9 4.6 C-6.5 4.6 -7.5 5 -9.5 4 Z",
+    "haus": "M-6.5 8 L-6.5 -1 L0 -7.5 L6.5 -1 L6.5 8 Z M-1.6 8 L-1.6 3 L1.6 3 L1.6 8 Z "
+            "M3.2 -5 L3.2 -8 L5 -8 L5 -3.3 Z",
+    "bulle": "M-3.2 -3 L3.2 -3 L3.6 2 C3.6 5 2 6.5 0 6.5 C-2 6.5 -3.6 5 -3.6 2 Z "
+             "M-3 -2.8 C-6.5 -3 -8.5 -5.5 -9 -8.5 C-7 -6.5 -5.2 -5.8 -2.8 -5.6 Z "
+             "M3 -2.8 C6.5 -3 8.5 -5.5 9 -8.5 C7 -6.5 5.2 -5.8 2.8 -5.6 Z "
+             "M-3.3 -1.8 L-7 -0.2 L-3.4 1 Z M3.3 -1.8 L7 -0.2 L3.4 1 Z",
+    "tablette": "M-7.5 -2.8 L0 -2.8 L0 2.8 L-7.5 2.8 A2.8 2.8 0 0 1 -7.5 -2.8 Z "
+                "M0.8 -2.8 L7.5 -2.8 A2.8 2.8 0 0 1 7.5 2.8 L0.8 2.8 Z",
+    "pferd": "M-3.5 8 L-4.2 2 C-5 -1.5 -4 -5 -1 -7 L0 -9.5 L1.2 -7.2 C3.5 -7 5.5 -5 7.5 -2 "
+             "C8.5 -0.5 7.5 1.5 5.8 0.8 L3 -0.3 C2 1.5 2 4.5 3 8 Z",
+    "zirbel": "M0 -8.5 C4.2 -6.5 5.2 -1.5 4.2 2.5 C3.2 5.5 1.2 6.5 0 6.5 C-1.2 6.5 -3.2 5.5 -4.2 2.5 "
+              "C-5.2 -1.5 -4.2 -6.5 0 -8.5 Z M-3.5 8.8 L3.5 8.8 L2.4 7.2 L-2.4 7.2 Z M-1.5 -5.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M1.5 -5.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M-3 -2.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M0 -2.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M3 -2.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M-1.5 0.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M1.5 0.5 l1 1.3 l-1 1.3 l-1 -1.3 Z M0 3.3 l1 1.3 l-1 1.3 l-1 -1.3 Z",
+    "sportwagen": "M-10 3 L-10 1.2 C-9 0.3 -7 0 -4 -0.4 L-0.5 -2.6 C1.5 -3.1 4 -2.8 5.5 -1.4 L9.4 -0.2 C10.2 0.3 10.2 2 9.8 3 Z M-5.6 3.2 m-2.1 0 a2.1 2.1 0 1 0 4.2 0 a2.1 2.1 0 1 0 -4.2 0 M5.4 3.2 m-2.1 0 a2.1 2.1 0 1 0 4.2 0 a2.1 2.1 0 1 0 -4.2 0",
 }
+SYMBOL_ROTATE = {"tablette": -35}
 
 
 def motto_background(text: str, color: str, symbol: str = "", symbol_color: str = "#FFD400",
@@ -350,7 +378,9 @@ def motto_background(text: str, color: str, symbol: str = "", symbol_color: str 
                 parts.append(f'<rect x="{x - 1.3}" y="{y - 16}" width="2.6" height="19" rx="0.8" {style}/>')
                 parts.append(f'<text x="{x}" y="{y}" {style}>S</text>')
             elif symbol in SYMBOL_PATHS:
-                parts.append(f'<path transform="translate({x} {y - 6})" d="{SYMBOL_PATHS[symbol]}" {style}/>')
+                rot = f" rotate({SYMBOL_ROTATE[symbol]})" if symbol in SYMBOL_ROTATE else ""
+                parts.append(f'<path transform="translate({x} {y - 6}){rot}" fill-rule="evenodd" '
+                             f'd="{SYMBOL_PATHS[symbol]}" {style}/>')
             else:
                 parts.append(f'<text x="{x}" y="{y}" {style}>{xml_escape(symbol)}</text>')
         parts.append("</g>")

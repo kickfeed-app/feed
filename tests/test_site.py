@@ -90,4 +90,15 @@ def test_bayern_cards_have_mia_san_mia_background():
     from kickfeed.site import club_backgrounds
     css = str(club_backgrounds(config.load_clubs()))
     assert '.card[data-club="fcb"]' in css and "MIA%20SAN%20MIA" in css
-    assert 'data-club="bvb"' not in css          # nur Vereine mit Motto
+    assert 'data-club="bvb"' in css and "@media (prefers-color-scheme: dark)" in css   # BVB: eigene Farbe dunkel
+    assert 'data-club="xyz"' not in css
+
+
+def test_drawn_symbols_are_valid_svg():
+    import xml.etree.ElementTree as ET
+    from urllib.parse import unquote
+    from kickfeed.site import SYMBOL_PATHS, motto_background
+    for name in SYMBOL_PATHS:
+        url = motto_background("TEST", "#123456", name, "#FFFFFF")
+        root = ET.fromstring(unquote(url.split(",", 1)[1]))
+        assert root.find("{http://www.w3.org/2000/svg}g") is not None
