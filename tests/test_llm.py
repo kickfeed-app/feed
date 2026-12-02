@@ -136,3 +136,17 @@ def test_candidates_include_player_mentions_without_keyword(conn, index, rules):
     cands, sets = _ki_candidates(rows, index, rules, {"sport1"}, NOW)
     titles = [c["title"] for c in cands]
     assert titles == ["Tom Keller fällt mit Muskelfaserriss aus", "Tom Keller ist wieder auf dem Trainingsplatz"]
+
+
+def test_ki_safety_net(conn, index, rules):
+    from kickfeed.pipeline import _ki_findings
+    from kickfeed.extract import analyze
+    keller = [p for p in index.players.values() if p.name == "Tom Keller"][0]
+    # 1) Auswechslung: KI sagt Transfer -> Ausschlussregel greift
+    item = {"title": "Trainer wechselt zum ersten Mal: ⬅️ Tom Keller ➡️ Lukas Brandt (64.)", "body": ""}
+    assert _ki_findings([{"player_id": keller.id, "status": "transfer"}], item, index, rules) == []
+    # 2) Training: KI schweigt, Regel findet Mannschaftstraining -> Regel bleibt
+    item = {"title": "Tom Keller absolviert wieder Teile des Mannschaftstrainings", "body": ""}
+    a = analyze(item["title"], "", index, rules, None)
+    out = _ki_findings([], item, index, rules, a.findings)
+    assert [f.status for f in out] == ["mannschaftstraining"]

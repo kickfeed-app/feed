@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -229,7 +230,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "18"
+PROCESSING_VERSION = "19"
 
 
 def reset_processing(conn) -> int:
@@ -309,8 +310,15 @@ def _ki_candidates(rows, index, rules, allowed, now):
     return sorted(first, key=newest, reverse=True) + sorted(second, key=newest, reverse=True), rule_sets
 
 
-def _ki_findings(result: list[dict], item, index: Index, rules) -> list[Finding]:
-    """KI-Befunde als Finding; Label und Detailzeile wie gewohnt aus den Sätzen des Spielers."""
+# Positive Trainings-Stände erkennen die Regeln zuverlässig, die KI übersieht sie manchmal (Grüll, 02.12.2026)
+RULE_SAFETY_STATUSES = {"mannschaftstraining", "lauftraining", "reha"}
+
+
+def _ki_findings(result: list[dict], item, index: Index, rules, rule_findings=(), conn=None) -> list[Finding]:
+    """KI-Befunde als Finding (Label/Detailzeile wie gewohnt aus den Sätzen des Spielers) – mit Sicherheitsnetz:
+    - Ausschlussregeln (status ignore_if, z. B. Auswechslung ist kein Transfer) gelten auch für die KI.
+    - "Fällt aus" ohne Verletzungshinweis bei einem gesperrten Spieler: nur die Sperre (Kimmich, 02.12.2026).
+    - Trainings-/Reha-Befunde der Regeln bleiben, wenn die KI zu diesem Spieler nichts sagt."""
     text = f"{item['title']}\n{item['body'] or ''}"
     out = []
     for r in result:
@@ -318,10 +326,22 @@ def _ki_findings(result: list[dict], item, index: Index, rules) -> list[Finding]
         st = rules.status(r["status"])
         if not p or not st:
             continue
+        part = extract_mod._player_sentences(text, p, index) or text
+        if any(rx.search(part) for rx in st.ignore):
+            continue
+        if st.key == "ausfall" and conn is not None and conn.execute(
+                "SELECT 1 FROM stories WHERE player_id = ? AND status = 'sperre' AND archived = 0 AND closed = 0",
+                (p.id,)).fetchone() and not re.search(r"verletz|injur|prellung|riss|zerrung|krank", part, re.I):
+            continue
         f = Finding(st.key, st.category, p.id, p.club_id, negated=bool(r.get("verneint")),
                     speculative=bool(r.get("vermutung")), reasons=["KI-Auswertung"])
-        extract_mod._add_details(f, extract_mod._player_sentences(text, p, index) or text, index, rules)
+        extract_mod._add_details(f, part, index, rules)
         out.append(f)
+    said = {r["player_id"] for r in result}
+    for f in rule_findings:
+        if f.player_id and f.status in RULE_SAFETY_STATUSES and f.player_id not in said:
+            f.reasons = list(f.reasons) + ["Regel (KI schwieg)"]
+            out.append(f)
     return out
 
 
@@ -363,9 +383,10 @@ def process(conn, index: Index, rules, sources, now: datetime, corrections: list
                             reasons=["steht in der Startelf (Rückkehr)"])
                 decision_list.append(stories.apply(conn, item, f, rules, index.players[pid].name, now))
         elif (ki_active and (ki := llm.cached(conn, item["id"])) is not None
-              and not _is_squad_list(analyze(item["title"], item["body"], index, rules,
-                                             item["club_hint"]).findings, rules)):
-            findings = _ki_findings(ki, item, index, rules)     # KI entscheidet (Modus aktiv)
+              and not _is_squad_list((ra := analyze(item["title"], item["body"], index, rules,
+                                                    item["club_hint"])).findings, rules)):
+            rule_f = ra.findings if ra.decision == "relevant" else []
+            findings = _ki_findings(ki, item, index, rules, rule_f, conn)     # KI entscheidet (Modus aktiv)
             if not findings:
                 stories.log_skip(conn, item, "irrelevant", "KI: keine neue Fantasy-relevante Info", now)
                 decision_list = ["irrelevant"]

@@ -261,6 +261,9 @@ statuses:
       - "\\breplaces\\b"
       - "\\b\\d{1,3}'"
       - "\\b\\d{1,3}\\. (min|minute)"
+      - "wechselt (zum )?(ersten|zweiten|dritten|vierten|fünften|doppelt|dreifach)"
+      - "⬅️|➡️"
+      - "\\(\\d{1,3}\\.\\)"
 
   vertrag:
     label: "Vertrag verlängert"
