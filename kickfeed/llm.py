@@ -113,6 +113,7 @@ def build_prompt(items: list[dict], rules, examples: list[dict], corr_examples: 
         "'did not suffer any injury' -> verletzt mit verneint=true (gute Nachricht für Fantasy-Spieler).\n"
         "- Training ist wichtig: 'wieder (Teile des) Mannschaftstraining(s)', 'trainiert wieder mit dem Team' -> "
         "mannschaftstraining; 'individuell', 'Laufeinheit' -> lauftraining; 'Reha' -> reha.\n"
+        "- Kurzfristige Änderung ('X ersetzt Y vor dem Anpfiff', 'Y fehlt kurzfristig') -> Y ausfall.\n"
         "- Spielernamen: so wie im Text (auch nur Nachname oder Hashtag wie #Grüll -> 'Grüll').\n"
         "- Aufstellungen für Pokal, Europapokal, Testspiele zählen nicht.\n"
         "- Verwende den vollen Spielernamen wie im Text. Erfinde nichts, was nicht im Text steht.\n\n"

@@ -122,3 +122,17 @@ def test_parse_results_is_robust():
     assert llm.parse_results({"ergebnisse": [{"id": 3, "befunde": []}]}) == {3: {"id": 3, "befunde": []}}
     assert llm.parse_results([{"id": "4", "befunde": []}]) == {4: {"id": "4", "befunde": []}}
     assert llm.parse_results("Unsinn") == {} and llm.parse_results({"ergebnisse": ["x", 5]}) == {}
+
+
+def test_candidates_include_player_mentions_without_keyword(conn, index, rules):
+    from kickfeed.pipeline import _ki_candidates
+    store_items(conn, [RawItem("sport1", "c1", "https://www.sport1.de/c1", "Tom Keller ist wieder auf dem Trainingsplatz",
+                               "", hours_ago(3)),
+                       RawItem("sport1", "c2", "https://www.sport1.de/c2", "Tom Keller fällt mit Muskelfaserriss aus",
+                               "", hours_ago(5)),
+                       RawItem("sport1", "c3", "https://www.sport1.de/c3", "Das Wetter in München", "", hours_ago(1))],
+                NOW, 30)
+    rows = conn.execute("SELECT * FROM raw_items").fetchall()
+    cands, sets = _ki_candidates(rows, index, rules, {"sport1"}, NOW)
+    titles = [c["title"] for c in cands]
+    assert titles == ["Tom Keller fällt mit Muskelfaserriss aus", "Tom Keller ist wieder auf dem Trainingsplatz"]

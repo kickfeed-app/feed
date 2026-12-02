@@ -285,20 +285,28 @@ KI_MAX_AGE = timedelta(days=3)
 
 
 def _ki_candidates(rows, index, rules, allowed, now):
-    """Meldungen, die die KI prüfen soll: Regeln finden etwas oder sind unsicher (keine Aufstellungen/Kaderlisten)."""
-    cands, rule_sets = [], {}
+    """Meldungen, die die KI prüfen soll (neueste zuerst):
+    1. Vorrang: Regeln finden etwas oder sind unsicher.
+    2. Danach: ein Bundesliga-Spieler wird erwähnt, aber kein Stichwort passt
+       ("Makengo ist wieder auf dem Trainingsplatz", "Jaquez ersetzt Chabot").
+    Ausgenommen: echte Aufstellungen (Startelf-Listen) und Kaderlisten – die werten die Regeln aus."""
+    first, second, rule_sets = [], [], {}
     for item in rows:
         if item["source_id"] not in allowed or parse_iso(item["published_at"]) < now - KI_MAX_AGE:
             continue
-        if lineup.is_lineup_text(item["title"], item["body"], rules) or \
-                lineup.detect(item["title"], item["body"], index, rules, item["club_hint"]):
+        if lineup.detect(item["title"], item["body"], index, rules, item["club_hint"]):
             continue
         a = analyze(item["title"], item["body"], index, rules, item["club_hint"])
-        if a.decision == "unklar" or (a.decision == "relevant" and not _is_squad_list(a.findings, rules)):
-            cands.append(item)
+        if a.decision == "relevant" and _is_squad_list(a.findings, rules):
+            continue
+        if a.decision in ("relevant", "unklar"):
+            first.append(item)
             rule_sets[item["id"]] = {(f.player_id, f.status) for f in a.findings if f.player_id}
-    cands.sort(key=lambda it: it["published_at"], reverse=True)      # neueste zuerst (Kontingent)
-    return cands, rule_sets
+        elif any(m.ref for m in index.find_players(f"{item['title']}\n{item['body'] or ''}")):
+            second.append(item)
+            rule_sets[item["id"]] = set()
+    newest = lambda it: it["published_at"]
+    return sorted(first, key=newest, reverse=True) + sorted(second, key=newest, reverse=True), rule_sets
 
 
 def _ki_findings(result: list[dict], item, index: Index, rules) -> list[Finding]:
