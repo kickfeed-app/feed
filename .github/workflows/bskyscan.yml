@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       was:
-        description: "bskyscan oder mastoscan"
+        description: "bskyscan, mastoscan oder quellencheck"
         default: bskyscan
 
 permissions:
