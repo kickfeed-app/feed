@@ -2,11 +2,16 @@ name: Feed aktualisieren
 
 on:
   schedule:
-    # Alle 10 Minuten: GitHub lässt geplante Läufe bei hoher Last oft aus (bei 30 Minuten kam
-    # tatsächlich nur etwa jede Stunde ein Lauf). Jede Quelle hat zusätzlich einen Mindestabstand
-    # (sources.yaml: min_interval_minutes), damit sie nicht öfter als nötig abgefragt wird.
-    - cron: "4-59/10 * * * *"
-  workflow_dispatch:               # manuell starten: Actions -> "Feed aktualisieren" -> Run workflow
+    # Nur noch Rückfallebene: GitHub verschiebt geplante Läufe bei hoher Last stark (am 02.12.2026
+    # teils 2,5 Stunden). Der eigentliche Takt (alle 10 Minuten) kommt von außen: cron-job.org startet
+    # den Workflow über die GitHub-API (workflow_dispatch). Jede Quelle hat zusätzlich einen
+    # Mindestabstand (sources.yaml: min_interval_minutes).
+    - cron: "17,47 * * * *"
+  workflow_dispatch:               # cron-job.org alle 10 Min.; manuell: Actions -> "Feed aktualisieren" -> Run workflow
+    inputs:
+      sicherung:
+        description: "Datenbank sofort im privaten Repo sichern (ja/nein)"
+        default: "nein"
   push:
     branches: [main]
 
@@ -92,7 +97,7 @@ jobs:
           path: data/kickfeed.db
           key: kickfeed-db-${{ github.run_id }}-${{ github.run_attempt }}
 
-      # Dauerhafte Sicherung im privaten Repo "daten": alle 6 Stunden (und bei manuellem Start).
+      # Dauerhafte Sicherung im privaten Repo "daten": alle 6 Stunden (und bei Start mit sicherung=ja).
       # Jede Sicherung ersetzt die vorige (ein einziger Commit), damit das Repo nicht wächst.
       - name: Datenbank im privaten Repo sichern
         if: always() && hashFiles('data/kickfeed.db') != ''
@@ -102,10 +107,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$DATEN_TOKEN" ]; then echo "kein DATEN_TOKEN, Sicherung übersprungen"; exit 0; fi
-          H=$(date -u +%H)
-          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ $((10#$H % 6)) -ne 3 ]; then exit 0; fi
-          M=$(date -u +%M)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ $((10#$M)) -ge 30 ]; then exit 0; fi
+          H=$(date -u +%H); M=$(date -u +%M)
+          if [ "${{ inputs.sicherung }}" != "ja" ]; then
+            # sonst nur im Fenster 03/09/15/21 Uhr UTC, Minute 0–29 (bei 10-Minuten-Takt bis zu 3 Sicherungen)
+            if [ $((10#$H % 6)) -ne 3 ] || [ $((10#$M)) -ge 30 ]; then exit 0; fi
+          fi
           rm -rf /tmp/sicherung && mkdir /tmp/sicherung && cd /tmp/sicherung
           git init -q -b main
           git config user.name "kickfeed-bot" && git config user.email "kickfeed-bot@users.noreply.github.com"
