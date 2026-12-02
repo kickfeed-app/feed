@@ -15,6 +15,10 @@
       <h1>Kickfeed</h1>
       <p class="updated" data-generated="{{ generated_iso }}">Aktualisiert {{ generated_txt }}</p>
     </div>
+    <nav class="tabs" aria-label="Bereiche">
+      <a href="./" class="on" aria-current="page">News</a>
+      <a href="spielplan.html">Spielplan-Check</a>
+    </nav>
     {% if demo %}<p class="banner demo">Vorschau mit Beispieldaten, keine echten Meldungen.</p>{% endif %}
     {% for w in warnings %}
       <p class="banner warn">⚠ {{ w.name }} liefert seit {{ w.last_ok }} nichts. Der Feed kann unvollständig sein.</p>
@@ -91,7 +95,7 @@
     <p><strong>Hinweis:</strong> Die Symbole sind eine automatische Einschätzung ohne Gewähr
       (↑ gut · ↓ schlecht · → neutral · ? unklar). Die Seite hat keine offizielle Verbindung zu Kickbase,
       der Bundesliga oder den Vereinen. Angezeigt werden eigene Zusammenfassungen mit Link zur Quelle.</p>
-    <p>Spielplan: OpenLigaDB.</p>
+    <p>Spielplan und Ergebnisse: OpenLigaDB.</p>
     <details class="stats admin-block">
       <summary>Abdeckung (letzte {{ coverage.days }} Tage)</summary>
       <p class="stats-note">Nur im Admin-Modus sichtbar. Karten = Meldungen im Feed, Updates = alle Einträge im Verlauf.</p>

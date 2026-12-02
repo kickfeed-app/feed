@@ -230,3 +230,52 @@ body.admin .admin-block { display: block; }
 
 /* Korrektur-Link (Admin-Modus) */
 .meta .fix { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 0.875rem; }
+
+
+/* --- Bereiche (News / Spielplan-Check) --------------------------------------- */
+.tabs { display: flex; gap: 6px; max-width: 680px; margin: 0 auto; padding: 4px 16px 8px; }
+.tabs a {
+  flex: 1 1 0; text-align: center; padding: 8px 10px; border-radius: 10px; text-decoration: none;
+  color: var(--muted); font-weight: 600; font-size: 0.9375rem; border: 1px solid var(--line); background: var(--chip);
+}
+.tabs a.on { color: var(--chip-active-text); background: var(--chip-active); border-color: var(--chip-active); }
+
+/* --- Spielplan-Check ---------------------------------------------------------- */
+#ratings { max-width: 680px; margin: 0 auto; padding: 12px 12px 24px; }
+#ratings .intro { color: var(--muted); font-size: 0.9375rem; margin: 4px 4px 12px; }
+.rating-list { list-style: none; margin: 0; padding: 0; counter-reset: pos; }
+.team {
+  background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--club);
+  border-radius: var(--radius); padding: 12px 14px; margin: 0 0 10px;
+}
+.team-head { display: flex; gap: 12px; align-items: center; }
+.team-name h2 { font-size: 1.0625rem; margin: 0; line-height: 1.3; }
+.team-meta { margin: 2px 0 0; color: var(--muted); font-size: 0.875rem; }
+.score {
+  flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  font-weight: 800; font-size: 1.0625rem; color: #fff;
+}
+.score-gut { background: var(--up); }
+.score-mittel { background: var(--unclear); }
+.score-schwer { background: var(--down); }
+@media (prefers-color-scheme: dark) { .score { color: #0f1114; } }
+.form { display: inline-flex; gap: 2px; vertical-align: 1px; }
+.res { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; font-size: 0.6875rem; font-weight: 700; color: #fff; }
+.res-S { background: var(--up); }
+.res-U { background: var(--neutral); }
+.res-N { background: var(--down); }
+@media (prefers-color-scheme: dark) { .res { color: #0f1114; } }
+.next-games { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.game {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 0.9375rem;
+  border-left: 4px solid var(--opp); background: color-mix(in srgb, var(--g) 13%, var(--card));
+}
+.game-gut { --g: var(--up); }
+.game-mittel { --g: var(--unclear); }
+.game-schwer { --g: var(--down); }
+.game .where {
+  flex: 0 0 auto; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 6px;
+  font-size: 0.75rem; font-weight: 800; border: 1px solid var(--line); background: var(--card);
+}
+.game .opp { flex: 1 1 auto; font-weight: 600; }
+.game .opp-rank { color: var(--muted); font-size: 0.8125rem; }

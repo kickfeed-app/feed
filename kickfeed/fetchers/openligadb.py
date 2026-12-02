@@ -1,4 +1,4 @@
-"""OpenLigaDB: Spielplan für "Nächstes Spiel". Kostenlos, ohne Anmeldung."""
+"""OpenLigaDB: Spielplan für "Nächstes Spiel" und Ergebnisse für den Spielplan-Check. Kostenlos, ohne Anmeldung."""
 
 from __future__ import annotations
 
@@ -19,6 +19,23 @@ class Fixture:
     home_name: str
     away_name: str
     finished: bool
+    matchday: int | None = None
+    home_goals: int | None = None
+    away_goals: int | None = None
+
+
+def final_score(match: dict) -> tuple[int | None, int | None]:
+    """Endergebnis aus matchResults (resultTypeID 2 = Endergebnis, sonst das letzte Ergebnis)."""
+    results = [r for r in (match.get("matchResults") or []) if isinstance(r, dict)]
+    if not results or not match.get("matchIsFinished"):
+        return None, None
+    final = next((r for r in results if r.get("resultTypeID") == 2), None)
+    if final is None:
+        final = max(results, key=lambda r: r.get("resultOrderID") or 0)
+    try:
+        return int(final["pointsTeam1"]), int(final["pointsTeam2"])
+    except (KeyError, TypeError, ValueError):
+        return None, None
 
 
 def parse(data: list, competition: str) -> list[Fixture]:
@@ -36,6 +53,9 @@ def parse(data: list, competition: str) -> list[Fixture]:
                 home_name=t1.get("teamName", ""),
                 away_name=t2.get("teamName", ""),
                 finished=bool(m.get("matchIsFinished")),
+                matchday=(m.get("group") or {}).get("groupOrderID"),
+                home_goals=final_score(m)[0],
+                away_goals=final_score(m)[1],
             )
         )
     return out

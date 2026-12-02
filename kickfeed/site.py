@@ -438,6 +438,16 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
+    from . import ratings
+    teams = ratings.team_ratings(conn, clubs, now)
+    for t in teams:
+        t["level"] = ratings.level(t["rating"])
+        t["rating_txt"] = f"{t['rating']:.1f}".replace(".", ",")
+        for g in t["next"]:
+            g["level"] = ratings.level(g["rating"])
+    (out_dir / "spielplan.html").write_text(env.get_template("spielplan.html").render(
+        teams=teams, next_games=ratings.NEXT_GAMES, form_games=ratings.FORM_GAMES, asset_v=_asset_version(),
+        generated_iso=iso(now), generated_txt=f"{berlin_date(now)} {berlin_short(now)}"), encoding="utf-8")
     public = [{k: v for k, v in s.items() if k != "updated_rel"} for s in stories]
     (out_dir / "data.json").write_text(
         json.dumps({"generated": iso(now), "stories": public}, ensure_ascii=False, indent=1), encoding="utf-8"

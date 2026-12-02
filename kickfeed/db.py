@@ -191,6 +191,7 @@ ADDED_COLUMNS = {
     "story_events": {"label": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
     "source_health": {"first_attempt": "TEXT"},
     "decisions": {"status": "TEXT NOT NULL DEFAULT ''"},
+    "fixtures": {"matchday": "INTEGER", "home_goals": "INTEGER", "away_goals": "INTEGER"},
     "llm_reviews": {"regeln": "TEXT", "roh": "TEXT"},   # roh: Original-Antwort der KI (zur Fehlersuche)       # Regel-Ergebnis [[spieler, status], ...] zum Zeitpunkt der KI-Prüfung
 }
 

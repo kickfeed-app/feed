@@ -47,10 +47,13 @@
     });
   });
   // Gespeicherten Filter verwerfen, wenn es den Verein/die Kategorie nicht mehr gibt
-  ["club", "category"].forEach(function (k) {
-    if (state[k] && !document.querySelector('.chip[data-filter="' + k + '"][data-value="' + state[k] + '"]')) state[k] = "";
-  });
-  apply();
+  // (nur auf der News-Seite; der Spielplan-Check hat keine Filter und darf den gemerkten Filter nicht löschen)
+  if (document.querySelector(".filters")) {
+    ["club", "category"].forEach(function (k) {
+      if (state[k] && !document.querySelector('.chip[data-filter="' + k + '"][data-value="' + state[k] + '"]')) state[k] = "";
+    });
+    apply();
+  }
 
   // --- Hinweis-Toast -------------------------------------------------------
   function toast(msg) {

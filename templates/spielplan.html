@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Kickfeed · Spielplan-Check</title>
+  <link rel="stylesheet" href="static/style.css?v={{ asset_v }}">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <h1>Kickfeed</h1>
+      <p class="updated" data-generated="{{ generated_iso }}">Aktualisiert {{ generated_txt }}</p>
+    </div>
+    <nav class="tabs" aria-label="Bereiche">
+      <a href="./">News</a>
+      <a href="spielplan.html" class="on" aria-current="page">Spielplan-Check</a>
+    </nav>
+  </header>
+
+  <main id="ratings">
+    <p class="intro">Wie gut sind die nächsten {{ next_games }} Bundesligaspiele für jedes Team? Oben: leichte Gegner,
+      gute Zeit für Spieler dieses Teams. Unten: schweres Programm.</p>
+    {% if not teams %}
+      <p class="empty">Noch keine Ergebnisse geladen. Die Liste füllt sich beim nächsten Lauf.</p>
+    {% endif %}
+    <ol class="rating-list">
+    {% for t in teams %}
+      <li class="team" style="--club: {{ t.color }}">
+        <div class="team-head">
+          <span class="score score-{{ t.level }}" aria-label="Rating {{ t.rating_txt }} von 10">{{ t.rating_txt }}</span>
+          <div class="team-name">
+            <h2>{{ t.name }}</h2>
+            <p class="team-meta">Platz {{ t.rank }} · {{ t.points }} Pkt.
+              {% if t.form %}· Form <span class="form">{% for r in t.form %}<span class="res res-{{ r }}" title="{{ {'S':'Sieg','U':'Unentschieden','N':'Niederlage'}[r] }}">{{ r }}</span>{% endfor %}</span>{% endif %}</p>
+          </div>
+        </div>
+        <ul class="next-games">
+          {% for g in t.next %}
+          <li class="game game-{{ g.level }}" style="--opp: {{ g.opp_color }}">
+            <span class="where">{{ 'H' if g.home else 'A' }}</span>
+            <span class="opp">{{ g.opp }}</span>
+            <span class="opp-rank">Platz {{ g.opp_rank }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </li>
+    {% endfor %}
+    </ol>
+  </main>
+
+  <footer>
+    <p><strong>So wird gerechnet:</strong> Die Stärke jedes Teams ist halb Tabelle (Punkte pro Spiel) und halb Form
+      (Punkte aus den letzten {{ form_games }} Spielen). Pro Spiel zählt die eigene Stärke minus die des Gegners,
+      zu Hause gibt es einen kleinen Bonus, auswärts einen kleinen Abzug. Das Rating ist der Schnitt der nächsten
+      {{ next_games }} Spiele auf einer Skala von 1 bis 10; 5,5 heißt ausgeglichen.
+      H = Heimspiel, A = Auswärtsspiel. Die Farbe jedes Spiels zeigt, wie leicht es ist (grün leicht, rot schwer).</p>
+    <p>Automatische Einschätzung ohne Gewähr. Keine offizielle Verbindung zu Kickbase, der Bundesliga oder den Vereinen.
+      Spielplan und Ergebnisse: OpenLigaDB.</p>
+  </footer>
+  <script src="static/app.js?v={{ asset_v }}"></script>
+</body>
+</html>

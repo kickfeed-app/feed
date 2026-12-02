@@ -205,10 +205,12 @@ def collect_sources(conn, sources, rules, now: datetime) -> None:
 def store_fixtures(conn, fixtures, clubs) -> None:
     for f in fixtures:
         conn.execute(
-            """INSERT OR REPLACE INTO fixtures(id, competition, kickoff_utc, home_club, away_club, home_name, away_name, finished)
-               VALUES(?,?,?,?,?,?,?,?)""",
+            """INSERT OR REPLACE INTO fixtures(id, competition, kickoff_utc, home_club, away_club, home_name, away_name,
+                                              finished, matchday, home_goals, away_goals)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
             (f.id, f.competition, f.kickoff_utc, openligadb.match_club(f.home_name, clubs),
-             openligadb.match_club(f.away_name, clubs), f.home_name, f.away_name, int(f.finished)),
+             openligadb.match_club(f.away_name, clubs), f.home_name, f.away_name, int(f.finished),
+             f.matchday, f.home_goals, f.away_goals),
         )
 
 
