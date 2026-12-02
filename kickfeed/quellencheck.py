@@ -24,6 +24,17 @@ log = logging.getLogger(__name__)
 
 # (Adresse, Verein). Startseiten werden nach RSS-Feeds durchsucht, Feeds direkt ausgewertet.
 CANDIDATES = [
+    # Runde 2 (02.12.): Übersichtsseiten und Rechtstexte
+    ("https://www.scp07.de/Newsarchiv/", "scp"),
+    ("https://www.scp07.de/Impressum/", "scp"),
+    ("https://schalke04.de/news/", "s04"),
+    ("https://schalke04.de/category/alle_news/", "s04"),
+    ("https://schalke04.de/impressum/", "s04"),
+    ("https://schalke04.de/nutzungsbedingungen/", "s04"),
+    ("https://www.waz.de/nutzungsbedingungen/", "s04"),
+    ("https://www.waz.de/impressum/", "s04"),
+]
+CANDIDATES_RUNDE1 = [
     # Schalke
     ("https://schalke04.de/", "s04"),
     ("https://schalke04.de/feed/", "s04"),
@@ -46,6 +57,7 @@ CANDIDATES = [
 
 TDM_HINT = re.compile(r"tdm-reservation|text[- ]?(und|and|&)[- ]?data[- ]?mining|data[- ]?mining|\btdm\b", re.I)
 RSS_LINK = re.compile(r"<link[^>]+type=[\"']application/(rss|atom)\+xml[\"'][^>]*>", re.I)
+NEWSY = re.compile(r"news|archiv|artikel|aktuell|meldung|profis", re.I)
 HREF = re.compile(r"href=[\"']([^\"']+)[\"']", re.I)
 
 
@@ -110,8 +122,18 @@ def check(url: str, club_id: str, index, rules, now) -> dict:
         except Exception as exc:                   # noqa: BLE001
             row["ergebnis"] = f"Sitemap nicht lesbar ({exc})"
     else:
-        if TDM_HINT.search(resp.text[:200000]):
-            row["tdm"] = (row["tdm"] + "; " if row["tdm"] else "") + "Hinweis im HTML"
+        text = re.sub(r"<[^>]+>", " ", resp.text)
+        hits = [re.sub(r"\s+", " ", text[max(0, m.start() - 70):m.end() + 70]) for m in TDM_HINT.finditer(text)]
+        if hits:
+            row["tdm"] = (row["tdm"] + "; " if row["tdm"] else "") + "Hinweis im Text: " + " | ".join(hits[:3])
+        own = re.compile(r"href=[\"']((?:https?://" + re.escape(parts.netloc) + r")?/[^\"'#?]+)", re.I)
+        paths = []
+        for m in own.finditer(resp.text):
+            path = urlparse(urljoin(url, m.group(1))).path
+            if NEWSY.search(path) and path not in paths:
+                paths.append(path)
+        row["news_links"] = paths[:12]
+        row["news_links_anzahl"] = len(paths)
         feeds = []
         for tag in RSS_LINK.finditer(resp.text):
             m = HREF.search(tag.group(0))
