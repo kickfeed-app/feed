@@ -24,7 +24,14 @@ log = logging.getLogger(__name__)
 
 # (Adresse, Verein). Startseiten werden nach RSS-Feeds durchsucht, Feeds direkt ausgewertet.
 CANDIDATES = [
-    # Runde 2 (02.12.): Übersichtsseiten und Rechtstexte
+    # Runde 3 (02.12.)
+    ("https://schalke04.de/category/alle_news/feed/", "s04"),
+    ("https://schalke04.de/aktuelles/feed/", "s04"),
+    ("https://schalke04.de/category/profis/feed/", "s04"),
+    ("https://www.scp07.de/Aktuelles/", "scp"),
+    ("https://www.scp07.de/Teams/Profis/News-Profis/", "scp"),
+]
+CANDIDATES_RUNDE2 = [
     ("https://www.scp07.de/Newsarchiv/", "scp"),
     ("https://www.scp07.de/Impressum/", "scp"),
     ("https://schalke04.de/news/", "s04"),
