@@ -148,6 +148,20 @@ sources:
     kommerziell: nein
     notes: "RSS mit Titel und Kurztext, ~80 Schalke-Meldungen/30 Tage. robots.txt erlaubt. Impressum: Vorbehalt nur für KOMMERZIELLES Text- und Data-Mining (§ 44b UrhG) -> kommerziell: nein, vor Start abschalten oder lizenzieren."
 
+  # Schalke: Feed veraltet (2022), keine Sitemap -> Artikel-Links aus News-Übersichten.
+  # "personal/update-..." sind die Personal-Updates (Verletzungen, Rückkehrer).
+  - id: web_s04
+    name: FC Schalke 04 (Website)
+    type: club_sitemap
+    listing:
+      - "https://schalke04.de/aktuelles/newscenter/"
+      - "https://schalke04.de/category/alle_news/"
+    link_pattern: "(?:https://schalke04\\.de)?/(?:personal|bundesliga|interview|aufm-platz|inside|verein|trainingslager|testspiel)/[a-z0-9-]+/"
+    club: s04
+    max_new_per_run: 8
+    status: erlaubt
+    notes: "Geprüft 02.12.2026 von den GitHub-Servern: keine robots.txt (= keine Sperre), Impressum ohne TDM-Vorbehalt, keine Nutzungsbedingungen."
+
   # Paderborn: keine Sitemap, kein Feed -> Artikel-Links aus der Profi-News-Übersicht.
   - id: web_scp
     name: SC Paderborn 07 (Website)
@@ -164,7 +178,7 @@ sources:
   # Eintracht: /news/detail/ per robots.txt gesperrt. Union, Köln, Stuttgart: Artikel-Links nur per JavaScript.
   # Paderborn: seit 02.12. über Übersichtsseite (web_scp). FC Bayern (Website), Hoffenheim: blockieren GitHub-Server (siehe oben).
   # Leipzig: Nutzungsbedingungen liegen bei Red Bull (policies.redbull.com), für Prüfung nicht abrufbar -> ungeklärt.
-  # Werder (Website), Schalke: blockieren Abruf zur Prüfung -> ungeklärt.
+  # Werder (Website): blockiert Abruf zur Prüfung -> ungeklärt. Schalke: seit 02.12. angeschlossen (web_s04).
 
   # --- Mastodon / Fediverse (01.12.2026) -------------------------------------------------
   # Spiegel-Bots von X-Konten (Vereine, Reporter) auf sportsbots.xyz u. a., gelesen über die offene
