@@ -326,9 +326,13 @@ def process(conn, index: Index, rules, sources, now: datetime, corrections: list
     ki_active = llm.is_active(rules)
     if ki_active and ki_calls:                     # KI vorab prüfen lassen (gebündelt, Ergebnis gespeichert)
         cands, rule_sets = _ki_candidates(rows, index, rules, allowed, now)
-        n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corrections or [],
-                               examples_path or config.ROOT / "config" / "ki_beispiele.yaml", now,
-                               os.environ.get("GROQ_API_KEY", ""))
+        try:
+            n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corrections or [],
+                                   examples_path or config.ROOT / "config" / "ki_beispiele.yaml", now,
+                                   os.environ.get("GROQ_API_KEY", ""))
+        except Exception as exc:                   # KI darf den Feed nie stoppen: dann Regeln
+            log.warning("KI-Auswertung fehlgeschlagen: %s", str(exc)[:160])
+            n = 0
         counts["ki_geprueft"] = n
     for item in rows:
         low = item["source_id"] in low_trust
@@ -437,8 +441,12 @@ def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None =
                 "SELECT * FROM raw_items WHERE processed = 1 AND published_at >= ? AND id NOT IN "
                 "(SELECT item_id FROM llm_reviews)", (iso(now - KI_MAX_AGE),)).fetchall()
             cands, rule_sets = _ki_candidates(backlog, index, rules, {s.id for s in sources if s.allowed}, now)
-            n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corr_entries, examples, now,
-                                   os.environ.get("GROQ_API_KEY", ""), limit=max(0, left)) if left > 0 else 0
+            try:
+                n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corr_entries, examples, now,
+                                       os.environ.get("GROQ_API_KEY", ""), limit=max(0, left)) if left > 0 else 0
+            except Exception as exc:               # KI darf den Feed nie stoppen
+                log.warning("KI-Nachprüfung fehlgeschlagen: %s", str(exc)[:160])
+                n = 0
             changed = conn.execute(
                 f"SELECT COUNT(*) FROM llm_reviews WHERE agree = 0 AND item_id IN ({','.join('?' * len(cands))})",
                 [c["id"] for c in cands]).fetchone()[0] if n else 0

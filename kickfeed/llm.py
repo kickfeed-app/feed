@@ -216,8 +216,7 @@ def ensure_reviews(conn, items: list, rule_sets: dict, index, rules, corrections
         except Exception as exc:                    # Limit, Netz, kaputtes JSON: Rest beim nächsten Lauf / Regeln
             log.warning("KI-Auswertung abgebrochen: %s", str(exc)[:120])
             break
-        by_id = {int(r["id"]): r for r in data.get("ergebnisse") or []
-                 if str(r.get("id", "")).lstrip("-").isdigit()}
+        by_id = parse_results(data)
         for it in batch:
             raw = by_id.get(it["id"], {})
             found = map_findings(raw, it, index, rules)
@@ -230,6 +229,16 @@ def ensure_reviews(conn, items: list, rule_sets: dict, index, rules, corrections
                  json.dumps(regel), json.dumps(raw.get("befunde") or [], ensure_ascii=False)[:2000]))
             reviewed += 1
     return reviewed
+
+
+def parse_results(data) -> dict[int, dict]:
+    """KI-Antwort robust lesen: {"ergebnisse": [...]}, eine nackte Liste oder Unbrauchbares (-> leer)."""
+    rows = data.get("ergebnisse") if isinstance(data, dict) else data
+    out = {}
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and str(r.get("id", "")).lstrip("-").isdigit():
+            out[int(r["id"])] = r
+    return out
 
 
 def cached(conn, item_id: int) -> list[dict] | None:

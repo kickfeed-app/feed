@@ -116,3 +116,9 @@ def test_prompt_version_change_clears_reviews(conn):
     llm.check_prompt_version(conn)
     assert conn.execute("SELECT COUNT(*) FROM llm_reviews").fetchone()[0] == 0
     assert db.get_meta(conn, "ki_prompt_version") == llm.PROMPT_VERSION
+
+
+def test_parse_results_is_robust():
+    assert llm.parse_results({"ergebnisse": [{"id": 3, "befunde": []}]}) == {3: {"id": 3, "befunde": []}}
+    assert llm.parse_results([{"id": "4", "befunde": []}]) == {4: {"id": "4", "befunde": []}}
+    assert llm.parse_results("Unsinn") == {} and llm.parse_results({"ergebnisse": ["x", 5]}) == {}
