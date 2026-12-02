@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
 # Bei jeder Änderung am Prompt erhöhen: gespeicherte KI-Ergebnisse werden dann neu geholt.
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 REVIEW_DECISIONS = ("neu", "update", "wartet", "unklar")
 NO_STATUS = "keiner"
 
@@ -109,6 +109,8 @@ def build_prompt(items: list[dict], rules, examples: list[dict], corr_examples: 
         "'out for', Operation, eindeutige Diagnose (Muskelfaserriss, Kreuzbandriss …). "
         "verletzt = verletzt, aber ob er ausfällt ist offen ('wird untersucht', 'Schlag abbekommen').\n"
         "- Fehlt ein Spieler wegen einer Sperre: Status sperre, nicht ausfall.\n"
+        "- Entwarnung ist wichtig: 'nicht verletzt', 'keine Verletzung', 'Entwarnung', 'Untersuchung ohne Befund', "
+        "'did not suffer any injury' -> verletzt mit verneint=true (gute Nachricht für Fantasy-Spieler).\n"
         "- Training ist wichtig: 'wieder (Teile des) Mannschaftstraining(s)', 'trainiert wieder mit dem Team' -> "
         "mannschaftstraining; 'individuell', 'Laufeinheit' -> lauftraining; 'Reha' -> reha.\n"
         "- Spielernamen: so wie im Text (auch nur Nachname oder Hashtag wie #Grüll -> 'Grüll').\n"

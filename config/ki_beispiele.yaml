@@ -28,3 +28,6 @@ beispiele:
     # Lektion 7: 'nach … Sperre' ist Rückblick, keine neue Sperre
   - text: "Paul Probe trainiert nicht mit der Mannschaft."
     richtig: [{"spieler": "Paul Probe", "status": "mannschaftstraining", "verneint": true, "vermutung": false, "detail": ""}]
+  - text: "Entwarnung bei Paul Probe: Der Verteidiger hat sich im Pokalspiel nicht verletzt."
+    richtig: [{"spieler": "Paul Probe", "status": "verletzt", "verneint": true, "vermutung": false, "detail": "Entwarnung"}]
+    # Upamecano (02.12.): Entwarnung ist eine relevante gute Nachricht
