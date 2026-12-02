@@ -304,24 +304,42 @@ def coverage(conn, clubs: list[Club], sources: list[Source], now: datetime, days
     return {"days": days, "clubs": by_club, "sources": by_source}
 
 
-def motto_background(text: str, color: str, symbol: str = "", symbol_color: str = "#FFD400") -> str:
-    """Nahtlose SVG-Kachel als data-URL: Vereinsmotto waagerecht, Reihen versetzt,
-    optional ein Zeichen in jeder Lücke (gelb mit dünnem schwarzem Rand, z. B. "$").
+HEX = re.compile(r"#[0-9A-Fa-f]{3,8}")
 
-    Die Schräglage kommt per CSS (gedrehtes ::before), so wird nichts an Kachelrändern abgeschnitten."""
+# Gezeichnete Symbole (Pfad um den Mittelpunkt 0,0, ca. 16 px hoch). Schriftzeichen wie ♥ oder ⚒ sehen
+# je nach Handy anders aus oder werden zu bunten Emojis, deshalb selbst gezeichnet.
+SYMBOL_PATHS = {
+    "herz": "M0 6 C-9 0 -8 -7 -4 -7 C-2 -7 -1 -6 0 -4 C1 -6 2 -7 4 -7 C8 -7 9 0 0 6 Z",
+    "stern": "M0 -8 L2.3 -2.5 L8 -2.5 L3.5 1 L5.2 7 L0 3.5 L-5.2 7 L-3.5 1 L-8 -2.5 L-2.3 -2.5 Z",
+    "raute": "M0 -8 L7 0 L0 8 L-7 0 Z",
+    # Schlägel und Eisen (Bergbau): zwei gekreuzte Stiele mit Köpfen
+    "schlaegel": "M-6.5 -5 L-4 -7.5 L6.5 3 L5.8 7 L2.8 6.2 Z M3.5 -8 L7.5 -4 L5 -1.5 L3.6 -2.9 L-4.8 5.5 "
+                 "L-6.6 3.7 L1.8 -4.7 L0.9 -5.6 Z",
+}
+
+
+def motto_background(text: str, color: str, symbol: str = "", symbol_color: str = "#FFD400",
+                     opacity: float = 0.11) -> str:
+    """Nahtlose SVG-Kachel als data-URL: Vereinsmotto waagerecht, Reihen versetzt,
+    optional ein Symbol in jeder Lücke (mit dünnem schwarzem Rand, z. B. "$" oder "herz").
+
+    Die Kachelbreite richtet sich nach der Länge des Mottos. Die Schräglage kommt per CSS
+    (gedrehtes ::before), so wird nichts an Kachelrändern abgeschnitten."""
     t = xml_escape(text)
-    w, h, tw = 190, 40, 160            # Kachel, Textbreite (per textLength fest, damit es nahtlos ist)
+    tw = max(40, round(len(text) * 14.5))   # Textbreite fest (textLength), damit die Kachel nahtlos ist
+    gap = 30 if symbol else 26
+    w, h = tw + gap, 40
     row = f'<text y="{{y}}" x="{{x}}" textLength="{tw}" lengthAdjust="spacingAndGlyphs">{t}</text>'
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
-        f'<g fill="{xml_escape(color)}" fill-opacity="0.11" '
+        f'<g fill="{xml_escape(color)}" fill-opacity="{opacity}" '
         'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="15">',
         row.format(x=0, y=16), row.format(x=w // 2, y=36), row.format(x=w // 2 - w, y=36),
         "</g>",
     ]
     if symbol:
-        gap = (w - tw) // 2            # Mitte der Lücke hinter dem Schriftzug
-        spots = [(tw + gap, 17), (w // 2 - gap, 37)]
+        mid = tw + gap / 2                   # Mitte der Lücke hinter dem Schriftzug
+        spots = [(mid, 17), (mid + w // 2 - w, 37), (mid + w // 2, 37)]
         style = (f'fill="{xml_escape(symbol_color)}" stroke="#000" stroke-width="0.7" '
                  'font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="17" '
                  'text-anchor="middle"')
@@ -331,6 +349,8 @@ def motto_background(text: str, color: str, symbol: str = "", symbol_color: str 
                 # Strich selbst zeichnen: im Schriftzeichen ist er zu dünn und wirkt wie ein "S"
                 parts.append(f'<rect x="{x - 1.3}" y="{y - 16}" width="2.6" height="19" rx="0.8" {style}/>')
                 parts.append(f'<text x="{x}" y="{y}" {style}>S</text>')
+            elif symbol in SYMBOL_PATHS:
+                parts.append(f'<path transform="translate({x} {y - 6})" d="{SYMBOL_PATHS[symbol]}" {style}/>')
             else:
                 parts.append(f'<text x="{x}" y="{y}" {style}>{xml_escape(symbol)}</text>')
         parts.append("</g>")
@@ -339,14 +359,22 @@ def motto_background(text: str, color: str, symbol: str = "", symbol_color: str 
 
 
 def club_backgrounds(clubs) -> Markup:
-    """CSS für Vereine mit Motto (z. B. Bayern: MIA SAN MIA quer im Hintergrund der Karte)."""
-    rules = []
+    """CSS für Vereine mit Motto (z. B. Bayern: MIA SAN MIA quer im Hintergrund der Karte).
+    Eigene Schriftfarbe für hell/dunkel möglich (z. B. BVB: schwarz auf hell, gelb auf dunkel)."""
+    light, dark = [], []
     for c in clubs:
-        if c.motto and re.fullmatch(r"[a-z0-9]+", c.id) and re.fullmatch(r"#[0-9A-Fa-f]{3,8}", c.color):
-            rules.append(f'.card[data-club="{c.id}"]{{--motto:url("{motto_background(
-                c.motto, c.color, c.motto_symbol,
-                c.motto_symbol_color if re.fullmatch(r"#[0-9A-Fa-f]{3,8}", c.motto_symbol_color) else "#FFD400")}")}}')
-    return Markup("\n".join(rules))
+        if not (c.motto and re.fullmatch(r"[a-z0-9]+", c.id) and HEX.fullmatch(c.color)):
+            continue
+        sym_color = c.motto_symbol_color if HEX.fullmatch(c.motto_symbol_color) else "#FFD400"
+        col = c.motto_color if HEX.fullmatch(c.motto_color or "") else c.color
+        light.append(f'.card[data-club="{c.id}"]{{--motto:url("{motto_background(c.motto, col, c.motto_symbol, sym_color)}")}}')
+        col_dark = c.motto_color_dark if HEX.fullmatch(c.motto_color_dark or "") else None
+        if col_dark:
+            dark.append(f'.card[data-club="{c.id}"]{{--motto:url("{motto_background(c.motto, col_dark, c.motto_symbol, sym_color, 0.14)}")}}')
+    css = "\n".join(light)
+    if dark:
+        css += "\n@media (prefers-color-scheme: dark){" + "\n".join(dark) + "}"
+    return Markup(css)
 
 
 def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path, demo: bool = False) -> Path:

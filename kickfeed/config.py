@@ -33,6 +33,8 @@ class Club:
     motto: str = ""          # Text, der im Hintergrund der Karten wiederholt wird
     motto_symbol: str = ""   # Zeichen zwischen den Motto-Schriftzügen (z. B. "$")
     motto_symbol_color: str = "#FFD400"
+    motto_color: str = ""        # Schriftfarbe des Mottos auf hellem Grund (sonst Vereinsfarbe)
+    motto_color_dark: str = ""   # Schriftfarbe im Dunkelmodus (sonst wie oben)
 
 
 @dataclass
@@ -119,6 +121,8 @@ def load_clubs() -> list[Club]:
             motto=c.get("motto", ""),
             motto_symbol=c.get("motto_symbol", ""),
             motto_symbol_color=c.get("motto_symbol_color", "#FFD400"),
+            motto_color=c.get("motto_color", ""),
+            motto_color_dark=c.get("motto_color_dark", ""),
         )
         for c in data.get("clubs", [])
     ]
