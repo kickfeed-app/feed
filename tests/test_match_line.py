@@ -9,8 +9,8 @@ NOW = datetime(2026, 11, 29, 13, 0, tzinfo=timezone.utc)
 
 def add_fixtures(conn):
     rows = [
-        ("1", "bl1", "2026-11-27T19:30:00Z", "svw", "bmg", "Werder Bremen", "Borussia Mönchengladbach", 1),
-        ("2", "bl1", "2026-12-05T17:30:00Z", "sge", "svw", "Eintracht Frankfurt", "Werder Bremen", 0),
+        ("1", "Bundesliga", "2026-11-27T19:30:00Z", "svw", "bmg", "Werder Bremen", "Borussia Mönchengladbach", 1),
+        ("2", "Bundesliga", "2026-12-05T17:30:00Z", "sge", "svw", "Eintracht Frankfurt", "Werder Bremen", 0),
     ]
     conn.executemany("INSERT INTO fixtures(id, competition, kickoff_utc, home_club, away_club, home_name, away_name, finished) "
                      "VALUES(?,?,?,?,?,?,?,?)", rows)

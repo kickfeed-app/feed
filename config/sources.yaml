@@ -447,8 +447,10 @@ sources:
     type: openligadb
     league: bl1
     season: 2026
+    # Nur für die Doppelbelastung im Spielplan-Check (nie im Feed): Pokal und Europapokal
+    extra_leagues: [dfb, ucl, ucl2026, uel2026, uecl2026]
     status: erlaubt
-    notes: "Spielplan für 'Nächstes Spiel'. Kostenlos, ohne Anmeldung."
+    notes: "Spielplan für 'Nächstes Spiel', Ergebnisse für den Spielplan-Check. Kostenlos, ohne Anmeldung."
 
   # --- Nur Abgleich (ab Version 0.2 eingebaut) / nur Suchlinks ---
   # Suchlinks gehen über eine Websuche mit site:-Filter, damit das System selbst nie auf diese Seiten zugreift.

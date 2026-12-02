@@ -50,3 +50,35 @@ def test_easy_schedule_rates_higher(conn, clubs):
     assert 1 <= teams["sve"]["rating"] <= 10
     assert "fcu" not in teams                  # ohne kommende Spiele nicht in der Liste
     assert ratings.level(8) == "gut" and ratings.level(3) == "schwer" and ratings.level(5.5) == "mittel"
+
+
+def test_midweek_game_costs_a_little(conn, clubs):
+    for i, (h, a, hg, ag) in enumerate([("fcb", "bvb", 1, 1), ("bvb", "fcb", 1, 1)]):
+        add(conn, f"p{i}", f"2026-11-0{i + 1}T14:30:00Z", h, a, hg, ag)
+    add(conn, "n1", "2026-12-06T14:30:00Z", "fcb", "bvb")
+    base = {t["club_id"]: t for t in ratings.team_ratings(conn, clubs, NOW)}["fcb"]["rating"]
+    conn.execute("INSERT INTO fixtures(id, competition, kickoff_utc, home_club, away_club, home_name, away_name, finished) "
+                 "VALUES('cl1','Champions League','2026-12-03T20:00:00Z','fcb',NULL,'FC Bayern München','X',0)")
+    t = {t["club_id"]: t for t in ratings.team_ratings(conn, clubs, NOW)}["fcb"]
+    assert t["next"][0]["own_tired"] and t["rating"] < base
+
+
+def test_home_away_split_and_weights(conn, clubs):
+    # BVB zu Hause stark, auswärts schwach
+    games = [("bvb", "sve", 3, 0), ("sve", "bvb", 2, 0), ("bvb", "fcb", 2, 1), ("fcb", "bvb", 3, 0)]
+    for i, (h, a, hg, ag) in enumerate(games):
+        add(conn, f"p{i}", f"2026-11-0{i + 1}T14:30:00Z", h, a, hg, ag)
+    st = ratings.standings(conn, [c.id for c in clubs])
+    assert st["bvb"].strength_at(True) > st["bvb"].strength_at(False)
+    add(conn, "n1", "2026-12-05T14:30:00Z", "fcb", "sve")
+    add(conn, "n2", "2026-12-12T14:30:00Z", "fcb", "bvb")
+    t = {t["club_id"]: t for t in ratings.team_ratings(conn, clubs, NOW)}["fcb"]
+    assert [g["weight"] for g in t["next"]] == [62, 38]          # 50/30 auf 100 % umgerechnet
+
+
+def test_strict_cup_matching(clubs):
+    from kickfeed.fetchers.openligadb import match_club
+    assert match_club("Eintracht Braunschweig", clubs, strict=True) is None
+    assert match_club("Union Saint-Gilloise", clubs, strict=True) is None
+    assert match_club("Borussia Dortmund", clubs, strict=True) == "bvb"
+    assert match_club("FC Bayern München", clubs, strict=True) == "fcb"

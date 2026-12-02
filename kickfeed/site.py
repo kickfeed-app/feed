@@ -93,7 +93,7 @@ def _first_match_after(conn: sqlite3.Connection, club_id: str | None, after: dat
     if not club_id:
         return None
     return conn.execute(
-        """SELECT * FROM fixtures WHERE (home_club = ? OR away_club = ?) AND kickoff_utc > ?
+        """SELECT * FROM fixtures WHERE competition = 'Bundesliga' AND (home_club = ? OR away_club = ?) AND kickoff_utc > ?
            ORDER BY kickoff_utc LIMIT 1""",
         (club_id, club_id, iso(after)),
     ).fetchone()
@@ -446,7 +446,7 @@ def build(conn, clubs, sources, rules, ov, players, now: datetime, out_dir: Path
         for g in t["next"]:
             g["level"] = ratings.level(g["rating"])
     (out_dir / "spielplan.html").write_text(env.get_template("spielplan.html").render(
-        teams=teams, next_games=ratings.NEXT_GAMES, form_games=ratings.FORM_GAMES, asset_v=_asset_version(),
+        teams=teams, fatigue=ratings.fatigue_ranking(teams), next_games=ratings.NEXT_GAMES, form_games=ratings.FORM_GAMES, asset_v=_asset_version(),
         generated_iso=iso(now), generated_txt=f"{berlin_date(now)} {berlin_short(now)}"), encoding="utf-8")
     public = [{k: v for k, v in s.items() if k != "updated_rel"} for s in stories]
     (out_dir / "data.json").write_text(

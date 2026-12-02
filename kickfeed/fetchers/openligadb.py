@@ -61,12 +61,25 @@ def parse(data: list, competition: str) -> list[Fixture]:
     return out
 
 
-def match_club(team_name: str, clubs) -> str | None:
-    """Ordnet einen OpenLigaDB-Teamnamen einem Verein zu (erst exakt, dann über Aliase)."""
+EXTRA_NAMES = {"dfb": "DFB-Pokal", "ucl": "Champions League", "ucl2026": "Champions League",
+               "uel2026": "Europa League", "uecl2026": "Conference League"}
+
+
+def match_club(team_name: str, clubs, strict: bool = False) -> str | None:
+    """Ordnet einen OpenLigaDB-Teamnamen einem Verein zu (erst exakt, dann über Aliase).
+
+    strict (Pokal, Europapokal): nur volle Namen, damit z. B. "Eintracht Braunschweig" oder
+    "Union Saint-Gilloise" nicht als Frankfurt bzw. Union Berlin zählen."""
     t = fold(team_name)
     for c in clubs:
         if c.openligadb and fold(c.openligadb) == t:
             return c.id
+    if strict:
+        for c in clubs:
+            full = [fold(a) for a in [c.openligadb, c.name, *c.aliases] if a and len(a) >= 8]
+            if t in full or any(f in t and len(t) - len(f) <= 4 for f in full):
+                return c.id
+        return None
     for c in clubs:
         for a in sorted(c.aliases, key=len, reverse=True):
             if len(a) > 3 and fold(a) in t:
@@ -78,3 +91,17 @@ def fetch(source) -> list[Fixture]:
     league, season = source.raw.get("league", "bl1"), source.raw.get("season", 2026)
     resp = http.get(API.format(league=league, season=season), check_robots=False)
     return parse(resp.json(), "Bundesliga" if league == "bl1" else league)
+
+
+def fetch_extra(source) -> list[Fixture]:
+    """Pokal- und Europapokalspiele (nur für die Doppelbelastung im Spielplan-Check, nie im Feed).
+    Fehlt ein Wettbewerb oder ist er leer, wird er still übersprungen."""
+    season = source.raw.get("season", 2026)
+    out = []
+    for league in source.raw.get("extra_leagues", []):
+        try:
+            resp = http.get(API.format(league=league, season=season), check_robots=False, retries=0)
+            out.extend(parse(resp.json(), EXTRA_NAMES.get(league, league)))
+        except Exception:                      # noqa: BLE001
+            continue
+    return out

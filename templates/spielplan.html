@@ -34,6 +34,7 @@
           <div class="team-name">
             <h2>{{ t.name }}</h2>
             <p class="team-meta">Platz {{ t.rank }} · {{ t.points }} Pkt.
+              · Heim {{ t.home_ppg }} / Ausw. {{ t.away_ppg }} Pkt. pro Spiel
               {% if t.form %}· Form <span class="form">{% for r in t.form %}<span class="res res-{{ r }}" title="{{ {'S':'Sieg','U':'Unentschieden','N':'Niederlage'}[r] }}">{{ r }}</span>{% endfor %}</span>{% endif %}</p>
           </div>
         </div>
@@ -41,21 +42,42 @@
           {% for g in t.next %}
           <li class="game game-{{ g.level }}" style="--opp: {{ g.opp_color }}">
             <span class="where">{{ 'H' if g.home else 'A' }}</span>
-            <span class="opp">{{ g.opp }}</span>
-            <span class="opp-rank">Platz {{ g.opp_rank }}</span>
+            <span class="opp">{{ g.opp }}
+              {% if g.own_tired %}<span class="tired" title="{{ t.name }} spielt in den 4 Tagen davor">Wochenspiel davor</span>{% endif %}
+              {% if g.opp_tired %}<span class="tired tired-opp" title="{{ g.opp }} spielt in den 4 Tagen davor">Gegner mit Wochenspiel</span>{% endif %}</span>
+            <span class="opp-rank">Platz {{ g.opp_rank }} · {{ g.weight }} %</span>
           </li>
           {% endfor %}
         </ul>
       </li>
     {% endfor %}
     </ol>
+
+    {% if fatigue %}
+    <section class="fatigue">
+      <h2>Doppelbelastung: Wer lässt nach?</h2>
+      <p class="intro">Punkte pro Bundesligaspiel mit einem Spiel in den 4 Tagen davor (Pokal, Europapokal, Englische Woche)
+        im Vergleich zu Spielen ohne. Nur Teams mit mindestens 2 solchen Spielen. Wenige Spiele sagen wenig, deshalb
+        fließt der Unterschied nur abgeschwächt ins Rating ein.</p>
+      <table>
+        <thead><tr><th>Team</th><th>nach Wochenspiel</th><th>sonst</th><th>Spiele</th></tr></thead>
+        <tbody>
+        {% for t in fatigue %}
+          <tr><td>{{ t.name }}</td><td>{{ t.midweek_ppg }}</td><td>{{ t.rested_ppg }}</td><td>{{ t.midweek_games }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
   </main>
 
   <footer>
-    <p><strong>So wird gerechnet:</strong> Die Stärke jedes Teams ist halb Tabelle (Punkte pro Spiel) und halb Form
-      (Punkte aus den letzten {{ form_games }} Spielen). Pro Spiel zählt die eigene Stärke minus die des Gegners,
-      zu Hause gibt es einen kleinen Bonus, auswärts einen kleinen Abzug. Das Rating ist der Schnitt der nächsten
-      {{ next_games }} Spiele auf einer Skala von 1 bis 10; 5,5 heißt ausgeglichen.
+    <p><strong>So wird gerechnet:</strong> Die Stärke jedes Teams ist zu 40 % Tabelle (Punkte pro Spiel) und zu 60 % Form
+      (Punkte aus den letzten {{ form_games }} Spielen). Für jedes Spiel zählt sie halb insgesamt und halb zu Hause bzw.
+      auswärts. Wer in den 4 Tagen vor dem Spiel schon gespielt hat, bekommt einen kleinen Abzug, etwas mehr, wenn das
+      Team nach solchen Wochen bisher nachgelassen hat. Pro Spiel zählt die eigene Stärke minus die des Gegners, zu Hause
+      gibt es einen kleinen Bonus, auswärts einen kleinen Abzug. Das Rating ist der Schnitt der nächsten {{ next_games }}
+      Spiele (das nächste zählt 50 %, dann 30 % und 20 %) auf einer Skala von 1 bis 10; 5,5 heißt ausgeglichen.
       H = Heimspiel, A = Auswärtsspiel. Die Farbe jedes Spiels zeigt, wie leicht es ist (grün leicht, rot schwer).</p>
     <p>Automatische Einschätzung ohne Gewähr. Keine offizielle Verbindung zu Kickbase, der Bundesliga oder den Vereinen.
       Spielplan und Ergebnisse: OpenLigaDB.</p>

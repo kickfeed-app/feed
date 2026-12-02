@@ -279,3 +279,14 @@ body.admin .admin-block { display: block; }
 }
 .game .opp { flex: 1 1 auto; font-weight: 600; }
 .game .opp-rank { color: var(--muted); font-size: 0.8125rem; }
+.game .opp .tired {
+  display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; font-size: 0.6875rem; font-weight: 700;
+  color: var(--down); border: 1px solid currentColor; vertical-align: 1px;
+}
+.game .opp .tired-opp { color: var(--up); }
+.fatigue { margin-top: 18px; }
+.fatigue h2 { font-size: 1.0625rem; margin: 0 4px 4px; }
+.fatigue table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 0.9375rem; }
+.fatigue th, .fatigue td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.fatigue th { color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
+.fatigue tr:last-child td { border-bottom: 0; }

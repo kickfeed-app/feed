@@ -204,12 +204,15 @@ def collect_sources(conn, sources, rules, now: datetime) -> None:
 
 def store_fixtures(conn, fixtures, clubs) -> None:
     for f in fixtures:
+        strict = f.competition != "Bundesliga"
+        home, away = openligadb.match_club(f.home_name, clubs, strict), openligadb.match_club(f.away_name, clubs, strict)
+        if strict and not (home or away):
+            continue                       # Pokal-/Europapokalspiel ohne Bundesligisten: nicht speichern
         conn.execute(
             """INSERT OR REPLACE INTO fixtures(id, competition, kickoff_utc, home_club, away_club, home_name, away_name,
                                               finished, matchday, home_goals, away_goals)
                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
-            (f.id, f.competition, f.kickoff_utc, openligadb.match_club(f.home_name, clubs),
-             openligadb.match_club(f.away_name, clubs), f.home_name, f.away_name, int(f.finished),
+            (f.id, f.competition, f.kickoff_utc, home, away, f.home_name, f.away_name, int(f.finished),
              f.matchday, f.home_goals, f.away_goals),
         )
 
@@ -221,6 +224,11 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
         try:
             fixtures = openligadb.fetch(s)
             store_fixtures(conn, fixtures, clubs)
+            extra = openligadb.fetch_extra(s)
+            store_fixtures(conn, extra, clubs)
+            if extra:
+                log.info("OpenLigaDB: %d Pokal-/Europapokalspiele geprüft, %d mit Bundesligisten gespeichert", len(extra),
+                         conn.execute("SELECT COUNT(*) FROM fixtures WHERE competition != 'Bundesliga'").fetchone()[0])
             _health(conn, s.id, now, True, len(fixtures), 0)
         except Exception as exc:
             _health(conn, s.id, now, False, error=f"{type(exc).__name__}: {exc}")
