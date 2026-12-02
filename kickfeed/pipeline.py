@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import config, corrections, db, lineup, llm, site, stories
+from . import extract as extract_mod
 from .extract import Finding, analyze
 from .fetchers import RawItem, article, bluesky, club_sitemap, mastodon, openligadb, rss, sport1, wikipedia
 from .players import Index, Player, make_player
@@ -227,7 +229,7 @@ def collect_fixtures(conn, sources, clubs, now: datetime) -> None:
 # ---------------------------------------------------------------------------
 # Wird erhöht, wenn sich die Auswertungslogik ändert. Dann werden alle gespeicherten
 # Meldungen beim nächsten Lauf neu ausgewertet (Storys werden neu aufgebaut).
-PROCESSING_VERSION = "17"
+PROCESSING_VERSION = "18"
 
 
 def reset_processing(conn) -> int:
@@ -279,11 +281,55 @@ def _apply_squads(conn, item, findings, rules, now, decision_list):
     return single
 
 
-def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]:
+KI_MAX_AGE = timedelta(days=3)
+
+
+def _ki_candidates(rows, index, rules, allowed, now):
+    """Meldungen, die die KI prüfen soll: Regeln finden etwas oder sind unsicher (keine Aufstellungen/Kaderlisten)."""
+    cands, rule_sets = [], {}
+    for item in rows:
+        if item["source_id"] not in allowed or parse_iso(item["published_at"]) < now - KI_MAX_AGE:
+            continue
+        if lineup.is_lineup_text(item["title"], item["body"], rules) or \
+                lineup.detect(item["title"], item["body"], index, rules, item["club_hint"]):
+            continue
+        a = analyze(item["title"], item["body"], index, rules, item["club_hint"])
+        if a.decision == "unklar" or (a.decision == "relevant" and not _is_squad_list(a.findings, rules)):
+            cands.append(item)
+            rule_sets[item["id"]] = {(f.player_id, f.status) for f in a.findings if f.player_id}
+    cands.sort(key=lambda it: it["published_at"], reverse=True)      # neueste zuerst (Kontingent)
+    return cands, rule_sets
+
+
+def _ki_findings(result: list[dict], item, index: Index, rules) -> list[Finding]:
+    """KI-Befunde als Finding; Label und Detailzeile wie gewohnt aus den Sätzen des Spielers."""
+    text = f"{item['title']}\n{item['body'] or ''}"
+    out = []
+    for r in result:
+        p = index.players.get(r["player_id"])
+        st = rules.status(r["status"])
+        if not p or not st:
+            continue
+        f = Finding(st.key, st.category, p.id, p.club_id, negated=bool(r.get("verneint")),
+                    speculative=bool(r.get("vermutung")), reasons=["KI-Auswertung"])
+        extract_mod._add_details(f, extract_mod._player_sentences(text, p, index) or text, index, rules)
+        out.append(f)
+    return out
+
+
+def process(conn, index: Index, rules, sources, now: datetime, corrections: list[dict] | None = None,
+            examples_path: Path | None = None) -> dict[str, int]:
     allowed = {s.id for s in sources if s.allowed}
     low_trust = {s.id for s in sources if s.low_trust}
     counts: dict[str, int] = {}
     rows = conn.execute("SELECT * FROM raw_items WHERE processed = 0 ORDER BY published_at, id").fetchall()
+    ki_active = llm.is_active(rules)
+    if ki_active:                                  # KI vorab prüfen lassen (gebündelt, Ergebnis gespeichert)
+        cands, rule_sets = _ki_candidates(rows, index, rules, allowed, now)
+        n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corrections or [],
+                               examples_path or config.ROOT / "config" / "ki_beispiele.yaml", now,
+                               os.environ.get("GROQ_API_KEY", ""))
+        counts["ki_geprueft"] = n
     for item in rows:
         low = item["source_id"] in low_trust
         if item["source_id"] not in allowed:
@@ -304,6 +350,22 @@ def process(conn, index: Index, rules, sources, now: datetime) -> dict[str, int]
                 f = Finding("kader", "verfuegbarkeit", pid, lu.club_id,
                             reasons=["steht in der Startelf (Rückkehr)"])
                 decision_list.append(stories.apply(conn, item, f, rules, index.players[pid].name, now))
+        elif (ki_active and (ki := llm.cached(conn, item["id"])) is not None
+              and not _is_squad_list(analyze(item["title"], item["body"], index, rules,
+                                             item["club_hint"]).findings, rules)):
+            findings = _ki_findings(ki, item, index, rules)     # KI entscheidet (Modus aktiv)
+            if not findings:
+                stories.log_skip(conn, item, "irrelevant", "KI: keine neue Fantasy-relevante Info", now)
+                decision_list = ["irrelevant"]
+            else:
+                decision_list = []
+                for f in findings:
+                    who = index.players[f.player_id].name
+                    if low:
+                        decision_list.append(stories.apply_unconfirmed(conn, item, f, rules, who, now))
+                    else:
+                        decision_list.append(stories.apply(conn, item, f, rules, who, now))
+                        stories.attach_pending(conn, f, now)
         else:
             a = analyze(item["title"], item["body"], index, rules, item["club_hint"])
             if a.decision != "relevant":
@@ -362,9 +424,10 @@ def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None =
             log.info("Auswertung geändert (Version %s): %d Meldungen werden neu ausgewertet",
                      PROCESSING_VERSION, n)
 
-        counts = process(conn, index, rules, sources, now)
-        archived = stories.archive_old(conn, rules, now)
         corr_entries = config.load_corrections()
+        counts = process(conn, index, rules, sources, now, corr_entries,
+                         config.ROOT / "config" / "ki_beispiele.yaml")
+        archived = stories.archive_old(conn, rules, now)
         ki = llm.review(conn, index, rules, corr_entries, config.ROOT / "config" / "ki_beispiele.yaml", now) \
             if fetch else {"ki": "nur Bau"}
         ov = corrections.load(conn, corr_entries, now)

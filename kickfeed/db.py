@@ -191,6 +191,7 @@ ADDED_COLUMNS = {
     "story_events": {"label": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
     "source_health": {"first_attempt": "TEXT"},
     "decisions": {"status": "TEXT NOT NULL DEFAULT ''"},
+    "llm_reviews": {"regeln": "TEXT"},       # Regel-Ergebnis [[spieler, status], ...] zum Zeitpunkt der KI-Prüfung
 }
 
 

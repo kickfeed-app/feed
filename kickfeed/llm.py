@@ -170,51 +170,80 @@ def rule_findings(conn, item_id: int) -> set[tuple[str, str]]:
     return {(r["player_id"], r["status"]) for r in rows}
 
 
+def budget(conn, cfg, now) -> int:
+    today = iso(now)[:10]
+    done_today = conn.execute("SELECT COUNT(*) FROM llm_reviews WHERE created_at >= ?", (today,)).fetchone()[0]
+    return max(0, min(cfg["max_pro_lauf"], cfg["max_pro_tag"] - done_today))
+
+
+def ensure_reviews(conn, items: list, rule_sets: dict, index, rules, corrections: list[dict], examples_path: Path,
+                   now, key: str) -> int:
+    """Meldungen ohne KI-Ergebnis prüfen lassen (gebündelt, mit Pausen). Gibt die Anzahl geprüfter zurück."""
+    cfg = settings(rules)
+    todo = [it for it in items if conn.execute("SELECT 1 FROM llm_reviews WHERE item_id = ?", (it["id"],)).fetchone() is None]
+    todo = todo[:budget(conn, cfg, now)]
+    if not todo:
+        return 0
+    examples = load_examples(examples_path)
+    corr = correction_examples(conn, corrections, cfg["max_korrektur_beispiele"])
+    reviewed = 0
+    for start in range(0, len(todo), cfg["pro_anfrage"]):
+        batch = todo[start:start + cfg["pro_anfrage"]]
+        if start:
+            time.sleep(cfg["pause_sekunden"])
+        try:
+            data = call(build_prompt([dict(it) for it in batch], rules, examples, corr), cfg["modell"], key,
+                        cfg["denkaufwand"])
+        except Exception as exc:                    # Limit, Netz, kaputtes JSON: Rest beim nächsten Lauf / Regeln
+            log.warning("KI-Auswertung abgebrochen: %s", str(exc)[:120])
+            break
+        by_id = {int(r["id"]): r for r in data.get("ergebnisse") or []
+                 if str(r.get("id", "")).lstrip("-").isdigit()}
+        for it in batch:
+            found = map_findings(by_id.get(it["id"], {}), it, index, rules)
+            regel = sorted(rule_sets.get(it["id"], set()))
+            same = {(f["player_id"], f["status"]) for f in found} == set(regel)
+            conn.execute(
+                """INSERT OR REPLACE INTO llm_reviews(item_id, model, result, agree, created_at, regeln)
+                   VALUES(?,?,?,?,?,?)""",
+                (it["id"], cfg["modell"], json.dumps(found, ensure_ascii=False), int(same), iso(now),
+                 json.dumps(regel)))
+            reviewed += 1
+    return reviewed
+
+
+def cached(conn, item_id: int) -> list[dict] | None:
+    row = conn.execute("SELECT result FROM llm_reviews WHERE item_id = ?", (item_id,)).fetchone()
+    return json.loads(row["result"]) if row else None
+
+
+def is_active(rules) -> bool:
+    return settings(rules)["modus"] == "aktiv" and bool(os.environ.get("GROQ_API_KEY"))
+
+
 def review(conn, index, rules, corrections: list[dict], examples_path: Path, now, key: str | None = None) -> dict:
     cfg = settings(rules)
     key = key if key is not None else os.environ.get("GROQ_API_KEY", "")
     if cfg["modus"] == "aus" or not key:
         return {"ki": "aus" if cfg["modus"] == "aus" else "kein Schlüssel"}
 
-    today = iso(now)[:10]
-    done_today = conn.execute("SELECT COUNT(*) FROM llm_reviews WHERE created_at >= ?", (today,)).fetchone()[0]
-    budget = max(0, min(cfg["max_pro_lauf"], cfg["max_pro_tag"] - done_today))
-    if budget == 0:
+    if cfg["modus"] != "schatten":
+        return {"ki": cfg["modus"]}              # aktiv: Prüfung läuft schon in process()
+    if budget(conn, cfg, now) == 0:
         return {"ki": "Tageslimit erreicht"}
-
     marks = ",".join("?" * len(REVIEW_DECISIONS))
     since = iso(now - timedelta(days=3))
     items = conn.execute(
         f"""SELECT DISTINCT r.* FROM raw_items r JOIN decisions d ON d.item_id = r.id
             WHERE d.decision IN ({marks}) AND r.published_at >= ?
               AND r.id NOT IN (SELECT item_id FROM llm_reviews)
-            ORDER BY r.published_at DESC LIMIT ?""", (*REVIEW_DECISIONS, since, budget)).fetchall()
+            ORDER BY r.published_at DESC LIMIT ?""", (*REVIEW_DECISIONS, since, cfg["max_pro_lauf"])).fetchall()
     if not items:
         return {"ki": "nichts zu prüfen"}
-
-    examples = load_examples(examples_path)
-    corr = correction_examples(conn, corrections, cfg["max_korrektur_beispiele"])
-    reviewed = agree = 0
-    for start in range(0, len(items), cfg["pro_anfrage"]):
-        batch = items[start:start + cfg["pro_anfrage"]]
-        messages = build_prompt([dict(it) for it in batch], rules, examples, corr)
-        if start:
-            time.sleep(cfg["pause_sekunden"])
-        try:
-            data = call(messages, cfg["modell"], key, cfg["denkaufwand"])
-        except Exception as exc:                    # Limit erreicht, Netz, kaputtes JSON: Rest beim nächsten Lauf
-            log.warning("KI-Auswertung abgebrochen: %s", str(exc)[:120])
-            break
-        by_id = {int(r.get("id", -1)): r for r in data.get("ergebnisse") or [] if str(r.get("id", "")).lstrip("-").isdigit()}
-        for it in batch:
-            found = map_findings(by_id.get(it["id"], {}), it, index, rules)
-            ki = {(f["player_id"], f["status"]) for f in found}
-            same = ki == rule_findings(conn, it["id"])
-            conn.execute(
-                "INSERT OR REPLACE INTO llm_reviews(item_id, model, result, agree, created_at) VALUES(?,?,?,?,?)",
-                (it["id"], cfg["modell"], json.dumps(found, ensure_ascii=False), int(same), iso(now)))
-            reviewed += 1
-            agree += int(same)
+    rule_sets = {it["id"]: rule_findings(conn, it["id"]) for it in items}
+    reviewed = ensure_reviews(conn, items, rule_sets, index, rules, corrections, examples_path, now, key)
+    agree = conn.execute(f"SELECT COUNT(*) FROM llm_reviews WHERE agree = 1 AND item_id IN ({','.join('?'*len(items))})",
+                         [it["id"] for it in items]).fetchone()[0]
     return {"ki": cfg["modus"], "geprueft": reviewed, "einig": agree}
 
 
@@ -229,7 +258,8 @@ def disagreements(conn, now, hours: int = 48, names: dict | None = None, rules=N
     out, same = [], 0
     for r in rows:
         found = json.loads(r["result"])
-        regel_set = rule_findings(conn, r["item_id"])       # aktuell (Regeln können sich seitdem geändert haben)
+        regel_set = ({tuple(x) for x in json.loads(r["regeln"])} if r["regeln"]
+                     else rule_findings(conn, r["item_id"]))  # Regel-Ergebnis zum Zeitpunkt der Prüfung
         if {(f["player_id"], f["status"]) for f in found} == regel_set:
             same += 1
             continue

@@ -421,11 +421,11 @@ lineup:
 # ---------------------------------------------------------------------------
 # KI-Auswertung (Lernen Stufe 1, kickfeed/llm.py). Anbieter: Groq (Gratis-Kontingent,
 # kein Training mit unseren Daten). Schlüssel als GitHub-Secret GROQ_API_KEY.
-#   modus: aus | schatten (KI bewertet nur, Feed unverändert, Abgleich im Admin-Modus)
+#   modus: aus | schatten (KI bewertet nur, Feed unverändert) | aktiv (KI entscheidet bei geprüften Meldungen)
 # Die KI bekommt automatisch Andis Korrekturen (korrekturen.yaml) und config/ki_beispiele.yaml mit.
 # ---------------------------------------------------------------------------
 ki:
-  modus: schatten
+  modus: aktiv              # seit 02.12.2026 (KI lag in 10 von 15 Streitfällen richtig, Regeln in 1)
   modell: "openai/gpt-oss-120b"
   pro_anfrage: 8            # Meldungen pro Anfrage (spart Tokens: Regeln/Beispiele nur einmal)
   max_pro_lauf: 40

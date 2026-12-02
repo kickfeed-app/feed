@@ -76,3 +76,34 @@ def test_call_retries_once_on_rate_limit(monkeypatch):
     monkeypatch.setattr(llm.time, "sleep", lambda s: None)
     assert llm.call([], "openai/gpt-oss-120b", "k") == {"ergebnisse": []}
     assert len(calls) == 2 and calls[0]["reasoning_effort"] == "low"
+
+
+def test_active_mode_ki_decides_and_is_cached(conn, index, rules, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    rules.ki["modus"] = "aktiv"
+    store_items(conn, [RawItem("sport1", "a1", "https://www.sport1.de/a1", "Tom Keller fällt mit Muskelfaserriss aus",
+                               "", hours_ago(2)),
+                       RawItem("sport1", "a2", "https://www.sport1.de/a2", "Lukas Brandt fällt aus, sagt der Experte",
+                               "", hours_ago(1))], NOW, 30)
+    ids = {r["external_id"]: r["id"] for r in conn.execute("SELECT id, external_id FROM raw_items")}
+    calls = []
+
+    def fake(msgs, model, key, effort="low"):
+        calls.append(1)
+        return {"ergebnisse": [{"id": ids["a1"], "befunde": [{"spieler": "Tom Keller", "status": "verletzt"}]},
+                               {"id": ids["a2"], "befunde": []}]}
+
+    monkeypatch.setattr(llm, "call", fake)
+    counts = process(conn, index, rules, config.load_sources(), NOW)
+    assert counts["ki_geprueft"] == 2 and len(calls) == 1
+    rows = conn.execute("SELECT player_id, status FROM stories").fetchall()
+    assert [(r["status"]) for r in rows] == ["verletzt"]                    # KI statt Regel ("ausfall")
+    # Neuauswertung nutzt das gespeicherte Ergebnis, keine neue Anfrage
+    conn.execute("UPDATE raw_items SET processed = 0")
+    for t in ("story_players", "story_events", "story_sources", "stories", "decisions"):
+        conn.execute(f"DELETE FROM {t}")
+    process(conn, index, rules, config.load_sources(), NOW)
+    assert len(calls) == 1
+    d = llm.disagreements(conn, NOW, rules=rules)
+    assert d["geprueft"] == 2 and d["einig"] == 0           # Abgleich gegen das gespeicherte Regel-Ergebnis
