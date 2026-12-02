@@ -431,3 +431,5 @@ ki:
   max_pro_lauf: 40
   max_pro_tag: 300          # Gratis-Limit: 1.000 Anfragen / 200.000 Tokens pro Tag
   max_korrektur_beispiele: 25
+  denkaufwand: low          # gpt-oss denkt sonst lange; Denk-Tokens zählen zum Minutenlimit (429)
+  pause_sekunden: 20        # Pause zwischen zwei Anfragen

@@ -34,7 +34,8 @@ def test_shadow_review_stores_and_compares(conn, index, rules, tmp_path, monkeyp
     items = {r["title"]: r["id"] for r in conn.execute("SELECT id, title FROM raw_items")}
     fall = items["Tom Keller fällt mit Muskelfaserriss aus"]
     answer = {"ergebnisse": [{"id": fall, "befunde": [{"spieler": "Tom Keller", "status": "verletzt"}]}]}
-    monkeypatch.setattr(llm, "call", lambda msgs, model, key: answer)
+    monkeypatch.setattr(llm, "call", lambda msgs, model, key, effort="low": answer)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
     rules.ki["modus"] = "schatten"
     before = conn.execute("SELECT COUNT(*) FROM stories").fetchone()[0]
     res = llm.review(conn, index, rules, [], tmp_path / "x.yaml", NOW, key="test")
@@ -52,3 +53,26 @@ def test_unknown_status_and_player_are_dropped(index, rules):
                                         {"spieler": "Tom Keller", "status": "erfunden"},
                                         {"spieler": "Tom Keller", "status": "keiner"}]}, item, index, rules)
     assert out == []
+
+
+def test_call_retries_once_on_rate_limit(monkeypatch):
+    import requests
+    calls = []
+
+    class Resp:
+        def json(self):
+            return {"choices": [{"message": {"content": '{"ergebnisse": []}'}}]}
+
+    def fake_post(url, json, headers):
+        calls.append(json)
+        if len(calls) == 1:
+            r = requests.Response()
+            r.status_code = 429
+            r.headers["retry-after"] = "1"
+            raise requests.HTTPError(response=r)
+        return Resp()
+
+    monkeypatch.setattr(llm.http, "post", fake_post)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    assert llm.call([], "openai/gpt-oss-120b", "k") == {"ergebnisse": []}
+    assert len(calls) == 2 and calls[0]["reasoning_effort"] == "low"

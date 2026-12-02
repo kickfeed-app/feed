@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -43,6 +44,8 @@ def settings(rules) -> dict:
     cfg.setdefault("max_pro_lauf", 40)
     cfg.setdefault("max_pro_tag", 300)
     cfg.setdefault("max_korrektur_beispiele", 25)
+    cfg.setdefault("denkaufwand", "low")      # gpt-oss: Denk-Tokens zählen zum Minutenlimit
+    cfg.setdefault("pause_sekunden", 20)      # zwischen zwei Anfragen (Tokens-pro-Minute-Limit)
     return cfg
 
 
@@ -122,10 +125,22 @@ def build_prompt(items: list[dict], rules, examples: list[dict], corr_examples: 
 # ---------------------------------------------------------------------------
 # Aufruf und Auswertung
 # ---------------------------------------------------------------------------
-def call(messages: list[dict], model: str, key: str) -> dict:
-    resp = http.post(API_URL, json={"model": model, "messages": messages, "temperature": 0,
-                                    "response_format": {"type": "json_object"}},
-                     headers={"Authorization": f"Bearer {key}"})
+def call(messages: list[dict], model: str, key: str, effort: str = "low") -> dict:
+    payload = {"model": model, "messages": messages, "temperature": 0, "response_format": {"type": "json_object"}}
+    if model.startswith("openai/gpt-oss"):
+        payload["reasoning_effort"] = effort
+    for attempt in range(2):
+        try:
+            resp = http.post(API_URL, json=payload, headers={"Authorization": f"Bearer {key}"})
+            break
+        except Exception as exc:
+            r = getattr(exc, "response", None)
+            if attempt == 0 and r is not None and r.status_code == 429:
+                wait = min(65.0, float(r.headers.get("retry-after", 30) or 30))
+                log.info("KI-Limit erreicht, warte %.0f s", wait)
+                time.sleep(wait)
+                continue
+            raise
     content = resp.json()["choices"][0]["message"]["content"]
     return json.loads(content)
 
@@ -183,8 +198,10 @@ def review(conn, index, rules, corrections: list[dict], examples_path: Path, now
     for start in range(0, len(items), cfg["pro_anfrage"]):
         batch = items[start:start + cfg["pro_anfrage"]]
         messages = build_prompt([dict(it) for it in batch], rules, examples, corr)
+        if start:
+            time.sleep(cfg["pause_sekunden"])
         try:
-            data = call(messages, cfg["modell"], key)
+            data = call(messages, cfg["modell"], key, cfg["denkaufwand"])
         except Exception as exc:                    # Limit erreicht, Netz, kaputtes JSON: Rest beim nächsten Lauf
             log.warning("KI-Auswertung abgebrochen: %s", str(exc)[:120])
             break
