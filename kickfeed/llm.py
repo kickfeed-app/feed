@@ -32,6 +32,8 @@ from .timeutil import iso
 log = logging.getLogger(__name__)
 
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
+# Bei jeder Änderung am Prompt erhöhen: gespeicherte KI-Ergebnisse werden dann neu geholt.
+PROMPT_VERSION = "2"
 REVIEW_DECISIONS = ("neu", "update", "wartet", "unklar")
 NO_STATUS = "keiner"
 
@@ -103,7 +105,13 @@ def build_prompt(items: list[dict], rules, examples: list[dict], corr_examples: 
         "-> Urbig bekommt keinen Status).\n"
         "- Vermutungen, Gerüchte, 'könnte', 'dürfte', Fragen -> vermutung=true.\n"
         "- Verneinung ('nicht im Mannschaftstraining', 'keine Verletzung') -> verneint=true.\n"
-        "- 'fällt aus' nur bei ausdrücklichem Ausfall oder eindeutiger Diagnose; sonst 'verletzt'.\n"
+        "- ausfall = Spieler fehlt sicher für mindestens ein Spiel: 'fällt aus', 'fehlt', 'Pause von X Wochen', "
+        "'out for', Operation, eindeutige Diagnose (Muskelfaserriss, Kreuzbandriss …). "
+        "verletzt = verletzt, aber ob er ausfällt ist offen ('wird untersucht', 'Schlag abbekommen').\n"
+        "- Fehlt ein Spieler wegen einer Sperre: Status sperre, nicht ausfall.\n"
+        "- Training ist wichtig: 'wieder (Teile des) Mannschaftstraining(s)', 'trainiert wieder mit dem Team' -> "
+        "mannschaftstraining; 'individuell', 'Laufeinheit' -> lauftraining; 'Reha' -> reha.\n"
+        "- Spielernamen: so wie im Text (auch nur Nachname oder Hashtag wie #Grüll -> 'Grüll').\n"
         "- Aufstellungen für Pokal, Europapokal, Testspiele zählen nicht.\n"
         "- Verwende den vollen Spielernamen wie im Text. Erfinde nichts, was nicht im Text steht.\n\n"
         "Antworte NUR mit JSON: {\"ergebnisse\": [{\"id\": <id>, \"befunde\": [{\"spieler\": \"Name\", "
@@ -170,6 +178,14 @@ def rule_findings(conn, item_id: int) -> set[tuple[str, str]]:
     return {(r["player_id"], r["status"]) for r in rows}
 
 
+def check_prompt_version(conn) -> None:
+    """Prompt geändert -> alte KI-Ergebnisse verwerfen (werden mit dem neuen Prompt neu geholt)."""
+    from . import db
+    if db.get_meta(conn, "ki_prompt_version") != PROMPT_VERSION:
+        conn.execute("DELETE FROM llm_reviews")
+        db.set_meta(conn, "ki_prompt_version", PROMPT_VERSION)
+
+
 def budget(conn, cfg, now) -> int:
     today = iso(now)[:10]
     done_today = conn.execute("SELECT COUNT(*) FROM llm_reviews WHERE created_at >= ?", (today,)).fetchone()[0]
@@ -177,11 +193,12 @@ def budget(conn, cfg, now) -> int:
 
 
 def ensure_reviews(conn, items: list, rule_sets: dict, index, rules, corrections: list[dict], examples_path: Path,
-                   now, key: str) -> int:
+                   now, key: str, limit: int | None = None) -> int:
     """Meldungen ohne KI-Ergebnis prüfen lassen (gebündelt, mit Pausen). Gibt die Anzahl geprüfter zurück."""
     cfg = settings(rules)
     todo = [it for it in items if conn.execute("SELECT 1 FROM llm_reviews WHERE item_id = ?", (it["id"],)).fetchone() is None]
-    todo = todo[:budget(conn, cfg, now)]
+    cap = budget(conn, cfg, now)
+    todo = todo[:cap if limit is None else min(cap, limit)]
     if not todo:
         return 0
     examples = load_examples(examples_path)
@@ -200,14 +217,15 @@ def ensure_reviews(conn, items: list, rule_sets: dict, index, rules, corrections
         by_id = {int(r["id"]): r for r in data.get("ergebnisse") or []
                  if str(r.get("id", "")).lstrip("-").isdigit()}
         for it in batch:
-            found = map_findings(by_id.get(it["id"], {}), it, index, rules)
+            raw = by_id.get(it["id"], {})
+            found = map_findings(raw, it, index, rules)
             regel = sorted(rule_sets.get(it["id"], set()))
             same = {(f["player_id"], f["status"]) for f in found} == set(regel)
             conn.execute(
-                """INSERT OR REPLACE INTO llm_reviews(item_id, model, result, agree, created_at, regeln)
-                   VALUES(?,?,?,?,?,?)""",
+                """INSERT OR REPLACE INTO llm_reviews(item_id, model, result, agree, created_at, regeln, roh)
+                   VALUES(?,?,?,?,?,?,?)""",
                 (it["id"], cfg["modell"], json.dumps(found, ensure_ascii=False), int(same), iso(now),
-                 json.dumps(regel)))
+                 json.dumps(regel), json.dumps(raw.get("befunde") or [], ensure_ascii=False)[:2000]))
             reviewed += 1
     return reviewed
 

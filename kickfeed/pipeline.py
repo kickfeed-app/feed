@@ -318,13 +318,13 @@ def _ki_findings(result: list[dict], item, index: Index, rules) -> list[Finding]
 
 
 def process(conn, index: Index, rules, sources, now: datetime, corrections: list[dict] | None = None,
-            examples_path: Path | None = None) -> dict[str, int]:
+            examples_path: Path | None = None, ki_calls: bool = True) -> dict[str, int]:
     allowed = {s.id for s in sources if s.allowed}
     low_trust = {s.id for s in sources if s.low_trust}
     counts: dict[str, int] = {}
     rows = conn.execute("SELECT * FROM raw_items WHERE processed = 0 ORDER BY published_at, id").fetchall()
     ki_active = llm.is_active(rules)
-    if ki_active:                                  # KI vorab prüfen lassen (gebündelt, Ergebnis gespeichert)
+    if ki_active and ki_calls:                     # KI vorab prüfen lassen (gebündelt, Ergebnis gespeichert)
         cands, rule_sets = _ki_candidates(rows, index, rules, allowed, now)
         n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corrections or [],
                                examples_path or config.ROOT / "config" / "ki_beispiele.yaml", now,
@@ -425,8 +425,28 @@ def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None =
                      PROCESSING_VERSION, n)
 
         corr_entries = config.load_corrections()
-        counts = process(conn, index, rules, sources, now, corr_entries,
-                         config.ROOT / "config" / "ki_beispiele.yaml")
+        examples = config.ROOT / "config" / "ki_beispiele.yaml"
+        if llm.is_active(rules):
+            llm.check_prompt_version(conn)
+        counts = process(conn, index, rules, sources, now, corr_entries, examples)
+        if llm.is_active(rules):
+            # Nachprüfung: Meldungen der letzten Tage, die die KI (Kontingent) noch nicht gesehen hat.
+            # Weicht die KI ab, wird alles neu aufgebaut – mit gespeicherten KI-Ergebnissen, ohne neue Anfragen.
+            left = llm.settings(rules)["max_pro_lauf"] - counts.get("ki_geprueft", 0)
+            backlog = conn.execute(
+                "SELECT * FROM raw_items WHERE processed = 1 AND published_at >= ? AND id NOT IN "
+                "(SELECT item_id FROM llm_reviews)", (iso(now - KI_MAX_AGE),)).fetchall()
+            cands, rule_sets = _ki_candidates(backlog, index, rules, {s.id for s in sources if s.allowed}, now)
+            n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corr_entries, examples, now,
+                                   os.environ.get("GROQ_API_KEY", ""), limit=max(0, left)) if left > 0 else 0
+            changed = conn.execute(
+                f"SELECT COUNT(*) FROM llm_reviews WHERE agree = 0 AND item_id IN ({','.join('?' * len(cands))})",
+                [c["id"] for c in cands]).fetchone()[0] if n else 0
+            if changed:
+                reset_processing(conn)
+                counts = process(conn, index, rules, sources, now, corr_entries, examples, ki_calls=False)
+                log.info("KI-Nachprüfung: %d Meldungen, %d mit anderer Einschätzung -> Feed neu aufgebaut", n, changed)
+            counts["ki_nachgeprueft"] = n
         archived = stories.archive_old(conn, rules, now)
         ki = llm.review(conn, index, rules, corr_entries, config.ROOT / "config" / "ki_beispiele.yaml", now) \
             if fetch else {"ki": "nur Bau"}

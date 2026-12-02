@@ -107,3 +107,12 @@ def test_active_mode_ki_decides_and_is_cached(conn, index, rules, monkeypatch):
     assert len(calls) == 1
     d = llm.disagreements(conn, NOW, rules=rules)
     assert d["geprueft"] == 2 and d["einig"] == 0           # Abgleich gegen das gespeicherte Regel-Ergebnis
+
+
+def test_prompt_version_change_clears_reviews(conn):
+    from kickfeed import db
+    conn.execute("INSERT INTO llm_reviews(item_id, model, result, agree, created_at) VALUES(1,'m','[]',1,'2026-12-01')")
+    db.set_meta(conn, "ki_prompt_version", "alt")
+    llm.check_prompt_version(conn)
+    assert conn.execute("SELECT COUNT(*) FROM llm_reviews").fetchone()[0] == 0
+    assert db.get_meta(conn, "ki_prompt_version") == llm.PROMPT_VERSION
