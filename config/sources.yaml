@@ -182,7 +182,7 @@ sources:
     name: Gamechanger am Donnerstag (LigaInsider-Podcast)
     type: podcast
     url: "https://api.riverside.com/hosting/8jVFyaqJ.rss"
-    min_interval_minutes: 60
+    min_interval_minutes: 30
     status: erlaubt
     vertrauen: niedrig
     kommerziell: nein
@@ -191,7 +191,7 @@ sources:
     name: Fernschuss (Kickbase-Guide-Podcast)
     type: podcast
     url: "https://feeds.megaphone.fm/COMG7077243333"
-    min_interval_minutes: 60
+    min_interval_minutes: 30
     status: erlaubt
     vertrauen: niedrig
     kommerziell: nein
