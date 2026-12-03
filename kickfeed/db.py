@@ -25,6 +25,19 @@ CREATE TABLE IF NOT EXISTS players (
 );
 
 -- Rohmeldungen: nur intern, nie anzeigen.
+CREATE TABLE IF NOT EXISTS podcast_episodes (   -- Podcast-Folgen: abgeschrieben, zu alt, Fehler
+    source_id TEXT NOT NULL,
+    guid TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    published_at TEXT,
+    status TEXT NOT NULL,            -- fertig | zu_alt | offen | fehler
+    tries INTEGER NOT NULL DEFAULT 0,
+    segments INTEGER,
+    error TEXT,
+    updated_at TEXT,
+    PRIMARY KEY(source_id, guid)
+);
+
 CREATE TABLE IF NOT EXISTS raw_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     source_id TEXT NOT NULL,

@@ -174,6 +174,29 @@ sources:
     status: erlaubt
     notes: "Geprüft 02.12.2026: robots.txt ohne Sperre, Impressum ohne TDM-Vorbehalt, keine Nutzungsbedingungen."
 
+  # --- Podcasts (Andi, 03.12.2026) ---
+  # Offene RSS-Feeds der Hoster (nicht Spotify selbst: dort verbieten die Regeln Auslesen und KI-Auswertung).
+  # Abschrift über Groq (Whisper), bleibt nur in der privaten Datenbank. Meinung/Einschätzung -> vertrauen: niedrig.
+  # kicker meets DAZN bewusst nicht (kicker-Verlag mit TDM-Vorbehalt, nur Abgleich).
+  - id: pod_gamechanger
+    name: Gamechanger am Donnerstag (LigaInsider-Podcast)
+    type: podcast
+    url: "https://api.riverside.com/hosting/8jVFyaqJ.rss"
+    min_interval_minutes: 60
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "LigaInsider-Podcast (Andi hat Ligainsider freigegeben, 02.12.2026), erscheint donnerstags vor dem Spieltag."
+  - id: pod_fernschuss
+    name: Fernschuss (Kickbase-Guide-Podcast)
+    type: podcast
+    url: "https://feeds.megaphone.fm/COMG7077243333"
+    min_interval_minutes: 60
+    status: erlaubt
+    vertrauen: niedrig
+    kommerziell: nein
+    notes: "Nebenprojekt des YouTube-Kanals Kickbase Guide; damit kommen dessen Infos legal über den Podcast-Feed. Hoster Megaphone (gehört zu Spotify, Feed aber offen für alle Apps)."
+
   # Noch nicht angeschlossen (Stand 29.11.2026):
   # Eintracht: /news/detail/ per robots.txt gesperrt. Union, Köln, Stuttgart: Artikel-Links nur per JavaScript.
   # Paderborn: seit 02.12. über Übersichtsseite (web_scp). FC Bayern (Website), Hoffenheim: blockieren GitHub-Server (siehe oben).

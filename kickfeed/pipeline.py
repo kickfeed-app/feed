@@ -12,7 +12,7 @@ from pathlib import Path
 from . import config, corrections, db, lineup, llm, site, stories
 from . import extract as extract_mod
 from .extract import Finding, analyze
-from .fetchers import RawItem, article, bluesky, club_sitemap, mastodon, openligadb, rss, sport1, wikipedia
+from .fetchers import RawItem, article, bluesky, club_sitemap, mastodon, openligadb, podcast, rss, sport1, wikipedia
 from .players import Index, Player, make_player
 from .timeutil import iso, now_utc, parse_iso
 
@@ -183,13 +183,15 @@ def _too_soon(conn, source, now: datetime) -> bool:
 def collect_sources(conn, sources, rules, now: datetime) -> None:
     max_age = float(rules.thresholds.get("max_item_age_days", 7))
     for s in sources:
-        if not s.allowed or (s.type not in FETCHERS and s.type != "club_sitemap"):
+        if not s.allowed or (s.type not in FETCHERS and s.type not in ("club_sitemap", "podcast")):
             continue
         if _too_soon(conn, s, now):                 # Quelle war vor Kurzem erst dran
             continue
         try:
             if s.type == "club_sitemap":
                 items = collect_club_sitemap(conn, s, now)
+            elif s.type == "podcast":
+                items = podcast.collect(conn, s, now)
             else:
                 items = FETCHERS[s.type](s)
                 if s.raw.get("details"):
@@ -295,7 +297,7 @@ def _apply_squads(conn, item, findings, rules, now, decision_list):
 KI_MAX_AGE = timedelta(days=3)
 
 
-def _ki_candidates(rows, index, rules, allowed, now):
+def _ki_candidates(rows, index, rules, allowed, now, podcast_ids=frozenset()):
     """Meldungen, die die KI prüfen soll (neueste zuerst):
     1. Vorrang: Regeln finden etwas oder sind unsicher.
     2. Danach: ein Bundesliga-Spieler wird erwähnt, aber kein Stichwort passt
@@ -313,6 +315,8 @@ def _ki_candidates(rows, index, rules, allowed, now):
         if a.decision in ("relevant", "unklar"):
             first.append(item)
             rule_sets[item["id"]] = {(f.player_id, f.status) for f in a.findings if f.player_id}
+        elif item["source_id"] in podcast_ids:
+            continue                       # Podcast-Abschnitte nur mit Stichwort (sonst KI-Kontingent weg)
         elif any(m.ref for m in index.find_players(f"{item['title']}\n{item['body'] or ''}")):
             second.append(item)
             rule_sets[item["id"]] = set()
@@ -363,7 +367,8 @@ def process(conn, index: Index, rules, sources, now: datetime, corrections: list
     rows = conn.execute("SELECT * FROM raw_items WHERE processed = 0 ORDER BY published_at, id").fetchall()
     ki_active = llm.is_active(rules)
     if ki_active and ki_calls:                     # KI vorab prüfen lassen (gebündelt, Ergebnis gespeichert)
-        cands, rule_sets = _ki_candidates(rows, index, rules, allowed, now)
+        cands, rule_sets = _ki_candidates(rows, index, rules, allowed, now,
+                                          {s.id for s in sources if s.type == "podcast"})
         try:
             n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corrections or [],
                                    examples_path or config.ROOT / "config" / "ki_beispiele.yaml", now,
@@ -479,7 +484,8 @@ def run(db_path: Path, out_dir: Path, fetch: bool = True, now: datetime | None =
             backlog = conn.execute(
                 "SELECT * FROM raw_items WHERE processed = 1 AND published_at >= ? AND id NOT IN "
                 "(SELECT item_id FROM llm_reviews)", (iso(now - KI_MAX_AGE),)).fetchall()
-            cands, rule_sets = _ki_candidates(backlog, index, rules, {s.id for s in sources if s.allowed}, now)
+            cands, rule_sets = _ki_candidates(backlog, index, rules, {s.id for s in sources if s.allowed}, now,
+                                              {s.id for s in sources if s.type == "podcast"})
             try:
                 n = llm.ensure_reviews(conn, cands, rule_sets, index, rules, corr_entries, examples, now,
                                        os.environ.get("GROQ_API_KEY", ""), limit=max(0, left)) if left > 0 else 0
