@@ -102,11 +102,21 @@ def _download(url: str, target: Path) -> None:
                 fh.write(block)
 
 
+def _ffmpeg() -> str:
+    """ffmpeg vom System oder aus dem Python-Paket imageio-ffmpeg (auf den GitHub-Servern fehlt es)."""
+    import shutil
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def _split(src: Path, workdir: Path) -> list[Path]:
     """Sprachqualität (16 kHz mono, 32 kbit/s mp3) in 20-Minuten-Stücken: ca. 5 MB pro Stück."""
     pattern = workdir / "teil_%03d.mp3"
     subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k",
+        [_ffmpeg(), "-loglevel", "error", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k",
          "-f", "segment", "-segment_time", str(CHUNK_SECONDS), "-reset_timestamps", "1", str(pattern)],
         check=True, timeout=600)
     return [p for p in sorted(workdir.glob("teil_*.mp3")) if p.stat().st_size > 20_000]   # Mini-Rest am Ende weg
