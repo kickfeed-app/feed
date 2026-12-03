@@ -150,3 +150,13 @@ def test_ki_safety_net(conn, index, rules):
     a = analyze(item["title"], "", index, rules, None)
     out = _ki_findings([], item, index, rules, a.findings)
     assert [f.status for f in out] == ["mannschaftstraining"]
+
+
+def test_correction_without_learning_is_skipped(conn):
+    from kickfeed import llm
+    conn.execute("INSERT INTO raw_items(id, source_id, external_id, url, title, body, published_at, fetched_at) "
+                 "VALUES(1,'s','e','u','Bayern führt Gespräche über X','', '2026-12-03T10:00:00Z','2026-12-03T10:00:00Z')")
+    corr = [{"story": "a", "falsch": "anzeige", "richtig": "Startelfchancen", "meldung_id": 1, "lernen": "nein"},
+            {"story": "b", "falsch": "anzeige", "richtig": "Transfergerücht", "meldung_id": 1}]
+    ex = llm.correction_examples(conn, corr, 10)
+    assert [e["korrektur"] for e in ex] == ["anzeige: Transfergerücht"]

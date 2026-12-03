@@ -75,6 +75,8 @@ def correction_examples(conn, corrections: list[dict], limit: int) -> list[dict]
     for c in reversed(corrections):                       # neueste zuerst
         if len(out) >= limit:
             break
+        if str(c.get("lernen", "ja")).lower() in ("nein", "false", "no"):
+            continue                                       # Anzeige-Korrektur ohne Lernbeispiel (z. B. Güther)
         row = None
         if c.get("meldung_id"):
             row = conn.execute("SELECT title, body FROM raw_items WHERE id = ?", (c["meldung_id"],)).fetchone()

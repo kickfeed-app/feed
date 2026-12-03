@@ -8,6 +8,7 @@
 #            bei spieler: Spieler-ID). Bei nicht_relevant/loeschen leer lassen.
 #   grund:   kurze Begründung (hilft später beim Lernen)
 #   datum:   JJJJ-MM-TT
+#   lernen:  nein  (optional: Anzeige korrigieren, aber nicht als Lernbeispiel für die KI nutzen)
 #
 # Beispiel:
 # - story: fcb-laimer-verfuegbarkeit-20261129
@@ -32,5 +33,6 @@ korrekturen:
   falsch: anzeige
   richtig: Startelfchancen
   meldung_id: 38872
-  grund: per ✎-Formular
+  grund: per ✎-Formular (Andi weiß mehr als die beiden Quellen, die nur Bayern-Interesse melden)
+  lernen: nein
   datum: '2026-12-03'
