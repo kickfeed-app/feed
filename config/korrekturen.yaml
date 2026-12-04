@@ -36,3 +36,9 @@ korrekturen:
   grund: per ✎-Formular (Andi weiß mehr als die beiden Quellen, die nur Bayern-Interesse melden)
   lernen: nein
   datum: '2026-12-03'
+- story: rbl-brajan-gruda-sperre-20261204
+  falsch: anzeige
+  richtig: Nur im DFB Pokal gesperrt
+  meldung_id: 131899
+  grund: per ✎-Formular
+  datum: '2026-12-04'
