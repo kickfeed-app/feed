@@ -42,3 +42,9 @@ korrekturen:
   meldung_id: 131899
   grund: per ✎-Formular
   datum: '2026-12-04'
+- story: fcb-dayot-upamecano-verfuegbarkeit-20261201
+  falsch: anzeige
+  richtig: Am Wochenende nicht im Kader
+  meldung_id: 14533
+  grund: per ✎-Formular
+  datum: '2026-12-04'
