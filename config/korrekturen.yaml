@@ -48,3 +48,7 @@ korrekturen:
   meldung_id: 14533
   grund: per ✎-Formular
   datum: '2026-12-04'
+- story: rbl-willi-orban-verfuegbarkeit-20261204
+  falsch: nicht_relevant
+  grund: per ✎-Formular (#11, am 04.12. wegen gleichzeitiger Korrektur nicht übernommen, am 09.12. nachgetragen)
+  datum: '2026-12-04'
