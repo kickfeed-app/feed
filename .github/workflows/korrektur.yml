@@ -56,13 +56,24 @@ jobs:
         run: python -m kickfeed korrektur
 
       - name: Korrektur speichern
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ "$(python -c "import json;print(json.load(open('korrektur-ergebnis.json'))['ok'])")" = "True" ]; then
             git config user.name "kickfeed-bot"
             git config user.email "kickfeed-bot@users.noreply.github.com"
-            git add config/korrekturen.yaml
-            git commit -q -m "Korrektur aus #${{ github.event.issue.number }}"
-            git pull -q --rebase && git push -q
+            # Zwei Korrekturen kurz nacheinander (04.12.: Upamecano + Orbán) bearbeiten dieselbe Datei.
+            # Klappt das Einspielen nicht, auf den neuesten Stand gehen und die Korrektur neu eintragen.
+            for i in 1 2 3; do
+              git add config/korrekturen.yaml
+              git commit -q -m "Korrektur aus #${{ github.event.issue.number }}"
+              if git pull -q --rebase && git push -q; then exit 0; fi
+              git rebase --abort 2>/dev/null || true
+              git fetch -q origin main && git reset -q --hard origin/main
+              python -m kickfeed korrektur
+              sleep $((i * 5))
+            done
+            exit 1
           fi
 
       - name: Antworten und Feed neu bauen
